@@ -1,64 +1,28 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Policy } from '@/types/policy';
-import { documentTypeCategory, PolicyTypeBadge, NeutralBadge, DocumentTypeBadge } from '@/components/Badges';
-import { formatDate, withinDays } from '@/lib/utils';
-import { Search, ArrowRight, ExternalLink, TrendingUp, FileText, AlertCircle, BookOpen, X } from 'lucide-react';
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-// Friendly metadata keyed by the department CODE stored in the DB (p.dept).
-// The matrix is built from real data, so anything not listed here still shows
-// (with the code as its name) — but these give the known bodies proper labels.
-const DEPT_META: Record<string, { name: string; role: string }> = {
-    DSIT:           { name: 'Science, Innovation & Technology', role: 'AI strategy & policy' },
-    ICO:            { name: "Information Commissioner's Office", role: 'Data protection & privacy' },
-    CMA:            { name: 'Competition & Markets Authority', role: 'Competition oversight' },
-    FCA:            { name: 'Financial Conduct Authority', role: 'Financial services' },
-    Ofcom:          { name: 'Ofcom', role: 'Communications & online safety' },
-    DBT:            { name: 'Business & Trade', role: 'Business & trade' },
-    Cabinet_Office: { name: 'Cabinet Office', role: 'Central government' },
-    Home_Office:    { name: 'Home Office', role: 'Security & policing' },
-    Treasury:       { name: 'HM Treasury', role: 'Economy & finance' },
-    DHSC:           { name: 'Health & Social Care', role: 'Health & care' },
-    DfE:            { name: 'Education', role: 'Education' },
-};
-
-const FILTERS = ['All', 'Regulation', 'Guidance', 'Strategy', 'Consultation', 'Research', 'Funding', 'International'] as const;
-type Filter = (typeof FILTERS)[number];
-
-const FILTER_TO_TYPE: Partial<Record<Filter, string>> = {
-    Regulation:    'Regulation & Compliance',
-    Guidance:      'Implementation Guidance',
-    Strategy:      'Strategy & Frameworks',
-    Research:      'Research & Analysis',
-    Funding:       'Funding & Investment',
-    International:  'International Cooperation',
-};
-
-function matchesFilter(p: Policy, filter: Filter): boolean {
-    if (filter === 'All') return true;
-    if (filter === 'Consultation') {
-        // Consultation is a document type, not a policy_type. Match on the
-        // same grouped categories the Explorer/Regulations filters use (open
-        // and closed consultations + calls for evidence) — no title sniffing,
-        // so consultation *responses* and outcomes don't false-match.
-        const cat = documentTypeCategory(p.format);
-        return cat === 'Open consultation' || cat === 'Closed consultation';
-    }
-    return p.policy_type === FILTER_TO_TYPE[filter];
-}
+import { ClosingDate, PolicyTypeBadge, NeutralBadge, DocumentTypeBadge } from '@/components/Badges';
+import { formatDate } from '@/lib/utils';
+import { FILTERS, type Filter } from '@/lib/filters';
+import { deptLabel } from '@/lib/departments';
+import { Search, ArrowRight, ExternalLink, TrendingUp, FileText, AlertCircle, BookOpen } from 'lucide-react';
 
 // ── Main content ─────────────────────────────────────────────────────────────
 
-export default function HomeContent({ initialPolicies }: { initialPolicies: Policy[] }) {
+interface HomeContentProps {
+    feeds: Record<string, Policy[]>;
+    milestones: Policy[];
+    openConsultations: Policy[];
+    regulators: { dept: string; count: number; name: string; role: string }[];
+    stats: { total: number; regulatory: number; thisMonth: number; lastQuarter: number };
+}
+
+export default function HomeContent({ feeds, milestones, openConsultations, regulators, stats }: HomeContentProps) {
     const [searchTerm, setSearchTerm] = useState('');
     const [activeFilter, setActiveFilter] = useState<Filter>('All');
-    const [selectedPolicy, setSelectedPolicy] = useState<Policy | null>(null);
-
-    const policies = initialPolicies;
+    const recentPolicies = feeds[activeFilter];
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();
@@ -66,50 +30,6 @@ export default function HomeContent({ initialPolicies }: { initialPolicies: Poli
             window.location.href = `/policy-explorer?q=${encodeURIComponent(searchTerm)}`;
         }
     };
-
-    const sorted = useMemo(
-        () => [...policies].sort(
-            (a, b) => new Date(b.published_date).getTime() - new Date(a.published_date).getTime()
-        ),
-        [policies]
-    );
-
-    // Feed respects the active hero filter
-    const recentPolicies = useMemo(
-        () => sorted.filter(p => matchesFilter(p, activeFilter)).slice(0, 5),
-        [sorted, activeFilter]
-    );
-
-    // Key milestones: the most recent Regulation & Compliance entries, from real data
-    const milestones = useMemo(
-        () => sorted.filter(p => p.policy_type === 'Regulation & Compliance').slice(0, 4),
-        [sorted]
-    );
-
-    // Departments/regulators built from the actual data, sorted by coverage.
-    // Links carry the department CODE (p.dept), which is exactly what the
-    // explorer's dept filter matches on.
-    const regulators = useMemo(() => {
-        const counts: Record<string, number> = {};
-        for (const p of policies) {
-            if (p.dept) counts[p.dept] = (counts[p.dept] || 0) + 1;
-        }
-        return Object.entries(counts)
-            .sort((a, b) => b[1] - a[1])
-            .map(([dept, count]) => ({
-                dept,
-                count,
-                name: DEPT_META[dept]?.name ?? dept.replace(/_/g, ' '),
-                role: DEPT_META[dept]?.role ?? 'Government department',
-            }));
-    }, [policies]);
-
-    // Stats
-    const totalPolicies   = policies.length;
-    const totalReg        = policies.filter(p => p.policy_type === 'Regulation & Compliance').length;
-    const recentThisMonth = policies.filter(p => withinDays(p.published_date, 31)).length;
-    const totalDepts      = Array.from(new Set(policies.map(p => p.dept).filter(Boolean))).length;
-    const activeRecent    = policies.filter(p => withinDays(p.published_date, 92)).length;
 
     return (
         <div className="bg-slate-50">
@@ -122,10 +42,10 @@ export default function HomeContent({ initialPolicies }: { initialPolicies: Poli
                 <div className="max-w-container mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-10">
                     <div className="max-w-2xl">
                         <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight leading-snug mb-2">
-                            Track every UK AI regulation, strategy and guidance update.
+                            Follow UK AI regulation, consultations, strategy and guidance.
                         </h1>
                         <p className="text-xs sm:text-sm text-slate-400 leading-relaxed mb-6 max-w-lg">
-                            Verified against official UK government and regulator sources. Coverage from January 2025.
+                            Documents from UK government departments and regulators, summarised by AI and linked to the official source. Published since January 2025, updated weekly.
                         </p>
 
                         {/* Search */}
@@ -134,10 +54,11 @@ export default function HomeContent({ initialPolicies }: { initialPolicies: Poli
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                                 <input
                                     type="text"
+                                    aria-label="Search documents"
                                     value={searchTerm}
                                     onChange={e => setSearchTerm(e.target.value)}
                                     placeholder="Search regulations, strategies, guidance, departments…"
-                                    className="w-full pl-9 pr-4 py-2.5 bg-[#1E293B] border border-[#334155] rounded-md text-sm text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                                    className="w-full pl-9 pr-4 py-2.5 bg-[#1E293B] border border-[#334155] rounded-md text-sm text-white placeholder-slate-400 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
                                 />
                             </div>
                             <button
@@ -174,10 +95,10 @@ export default function HomeContent({ initialPolicies }: { initialPolicies: Poli
                 <div className="max-w-container mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-slate-100">
                         {[
-                            { label: 'Policies tracked', value: totalPolicies, icon: FileText },
-                            { label: 'Regulations', value: totalReg, icon: AlertCircle },
-                            { label: 'New this month', value: recentThisMonth, icon: TrendingUp },
-                            { label: 'Departments', value: totalDepts, icon: BookOpen },
+                            { label: 'Documents tracked', value: stats.total, icon: FileText },
+                            { label: 'Regulatory documents', value: stats.regulatory, icon: AlertCircle },
+                            { label: 'New this month', value: stats.thisMonth, icon: TrendingUp },
+                            { label: 'Departments & regulators', value: regulators.length, icon: BookOpen },
                         ].map(({ label, value, icon: Icon }) => (
                             <div key={label} className="py-4 px-6 flex items-center gap-3">
                                 <Icon className="w-4 h-4 text-slate-300 flex-shrink-0" strokeWidth={1.5} />
@@ -197,8 +118,8 @@ export default function HomeContent({ initialPolicies }: { initialPolicies: Poli
                 {/* Departments & regulators — built from real data, linked by code */}
                 <div className="mb-8">
                     <div className="flex items-baseline justify-between mb-3">
-                        <span className="section-label">Departments &amp; regulators</span>
-                        <span className="text-xs text-slate-400">{regulators.length} sources · click to filter</span>
+                        <h2 className="section-label">Departments &amp; regulators</h2>
+                        <span className="text-xs text-slate-500">{regulators.length} sources · click to filter</span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                         {regulators.map(r => (
@@ -209,7 +130,7 @@ export default function HomeContent({ initialPolicies }: { initialPolicies: Poli
                             >
                                 <div className="flex items-center justify-between gap-2 mb-2">
                                     <span className="text-[10px] font-semibold text-primary-700 bg-primary-50 group-hover:bg-primary-100 border border-primary-100 rounded px-1.5 py-0.5 tracking-wide">
-                                        {r.dept.replace(/_/g, ' ')}
+                                        {deptLabel(r.dept)}
                                     </span>
                                     <span className="text-xs font-semibold text-slate-500 nums-tabular">{r.count}</span>
                                 </div>
@@ -232,6 +153,7 @@ export default function HomeContent({ initialPolicies }: { initialPolicies: Poli
                                     {f === 'Consultation' && <span className="h-4 w-px bg-slate-200" aria-hidden="true" />}
                                     <button
                                         onClick={() => setActiveFilter(f)}
+                                        aria-pressed={activeFilter === f}
                                         className={`px-3 py-1 rounded text-xs font-medium border transition-colors ${
                                             activeFilter === f
                                                 ? 'bg-primary-600 border-primary-600 text-white'
@@ -245,9 +167,9 @@ export default function HomeContent({ initialPolicies }: { initialPolicies: Poli
                         </div>
 
                         <div className="flex items-baseline justify-between mb-3">
-                            <span className="section-label">
+                            <h2 className="section-label">
                                 Latest updates{activeFilter !== 'All' ? ` · ${activeFilter}` : ''}
-                            </span>
+                            </h2>
                             <Link href="/policy-explorer" className="text-xs text-primary-600 hover:text-primary-800 flex items-center gap-1">
                                 View all <ArrowRight className="w-3 h-3" />
                             </Link>
@@ -262,20 +184,22 @@ export default function HomeContent({ initialPolicies }: { initialPolicies: Poli
                                 {recentPolicies.map((policy) => (
                                     <article
                                         key={policy.url}
-                                        className="cursor-pointer rounded-md border border-slate-300 bg-white p-4 transition-colors hover:border-slate-400"
-                                        onClick={() => setSelectedPolicy(policy)}
+                                        className="relative rounded-md border border-slate-300 bg-white p-4 transition-colors hover:border-slate-400"
                                     >
                                         <div className="flex items-start justify-between gap-3">
-                                            <h3 className="text-sm font-semibold leading-snug text-slate-900">{policy.title}</h3>
+                                            <h3 className="text-sm font-semibold leading-snug text-slate-900">
+                                                <Link href={`/policy/${policy.id}`} prefetch={false} className="after:absolute after:inset-0">{policy.title}</Link>
+                                            </h3>
                                             <span className="whitespace-nowrap text-xs text-slate-500 nums-tabular">{formatDate(policy.published_date)}</span>
                                         </div>
-                                        <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{policy.dept?.replace(/_/g, ' ')}</p>
+                                        <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{deptLabel(policy.dept)}</p>
                                         {policy.ai_summary && (
                                             <p className="mt-2 text-xs leading-relaxed text-slate-700 line-clamp-2">{policy.ai_summary}</p>
                                         )}
                                         <div className="mt-3 flex flex-wrap gap-1.5">
                                             <PolicyTypeBadge type={policy.policy_type} />
                                             <DocumentTypeBadge format={policy.format} />
+                                            <ClosingDate policy={policy} />
                                             {policy.sector_focus && <NeutralBadge>{policy.sector_focus}</NeutralBadge>}
                                         </div>
                                     </article>
@@ -287,11 +211,27 @@ export default function HomeContent({ initialPolicies }: { initialPolicies: Poli
                     {/* Sidebar — 1/3 width */}
                     <div className="space-y-4">
 
-                        {/* Key milestones: latest real Regulation & Compliance entries */}
+                        {openConsultations.length > 0 && (
+                            <div className="card p-4">
+                                <h2 className="section-label mb-3">Open consultations</h2>
+                                <ul className="space-y-3">
+                                    {openConsultations.map(c => (
+                                        <li key={c.id}>
+                                            <Link href={`/policy/${c.id}`} prefetch={false} className="block text-xs font-medium leading-snug text-slate-800 hover:text-primary-700">
+                                                {c.title}
+                                            </Link>
+                                            <span className="text-xs text-slate-500">{deptLabel(c.dept)} · </span>
+                                            <ClosingDate policy={c} />
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+
+                        {/* The latest regulatory documents (lib/regulatory.ts) */}
                         <div>
                             <div className="flex items-baseline justify-between mb-3">
-                                <span className="section-label">Key milestones</span>
-                                <span className="text-xs text-slate-400">Latest regulation</span>
+                                <h2 className="section-label">Latest regulatory documents</h2>
                             </div>
                             <div className="card p-4">
                                 <div className="relative">
@@ -305,9 +245,9 @@ export default function HomeContent({ initialPolicies }: { initialPolicies: Poli
                                                 }`} />
                                                 <div>
                                                     <div className={`text-[10px] font-semibold tracking-wider uppercase mb-0.5 ${
-                                                        i === 0 ? 'text-primary-600' : 'text-slate-400'
+                                                        i === 0 ? 'text-primary-600' : 'text-slate-500'
                                                     }`}>
-                                                        {formatDate(m.published_date)} · {m.dept?.replace(/_/g, ' ')}
+                                                        {formatDate(m.published_date)} · {deptLabel(m.dept)}
                                                     </div>
                                                     <a
                                                         href={m.url}
@@ -329,7 +269,7 @@ export default function HomeContent({ initialPolicies }: { initialPolicies: Poli
                                 </div>
                                 <div className="mt-4 pt-3 border-t border-slate-100">
                                     <Link href="/regulations" className="text-xs text-primary-600 hover:text-primary-800 font-medium">
-                                        View all regulations →
+                                        View all regulatory documents →
                                     </Link>
                                 </div>
                             </div>
@@ -337,11 +277,11 @@ export default function HomeContent({ initialPolicies }: { initialPolicies: Poli
 
                         {/* Recently active count */}
                         <div className="card p-4">
-                            <div className="section-label mb-3">Recently active</div>
-                            <Link href="/regulations" className="flex items-center justify-between group">
+                            <h2 className="section-label mb-3">Recently active</h2>
+                            <Link href="/policy-explorer" className="flex items-center justify-between group">
                                 <div>
                                     <div className="text-2xl font-semibold text-slate-900 nums-tabular leading-none mb-1">
-                                        {activeRecent}
+                                        {stats.lastQuarter}
                                     </div>
                                     <div className="text-xs text-slate-500">Published in the last 3 months</div>
                                 </div>
@@ -351,13 +291,13 @@ export default function HomeContent({ initialPolicies }: { initialPolicies: Poli
 
                         {/* Source authorities */}
                         <div className="card p-4">
-                            <div className="section-label mb-3">Source authorities</div>
+                            <h2 className="section-label mb-3">Source authorities</h2>
                             <div className="space-y-2">
                                 {[
                                     { label: 'GOV.UK policy papers', href: 'https://www.gov.uk/search/policy-papers-and-consultations' },
                                     { label: 'ICO AI guidance hub', href: 'https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/artificial-intelligence/' },
                                     { label: 'CMA AI updates', href: 'https://www.gov.uk/cma-cases/ai-foundation-models-review' },
-                                    { label: 'DSIT AI policy', href: 'https://www.gov.uk/government/organisations/department-for-science-innovation-and-technology' },
+                                    { label: 'AI Security Institute', href: 'https://www.aisi.gov.uk' },
                                 ].map(link => (
                                     <a
                                         key={link.label}
@@ -376,55 +316,6 @@ export default function HomeContent({ initialPolicies }: { initialPolicies: Poli
                     </div>
                 </div>
             </div>
-
-            {/* ── Policy detail popup ─────────────────────────────────────── */}
-            {selectedPolicy && (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4"
-                    onClick={() => setSelectedPolicy(null)}
-                >
-                    <div className="absolute inset-0 bg-black/40" />
-                    <div
-                        className="relative bg-white rounded-xl shadow-2xl max-w-md w-full z-10 overflow-hidden"
-                        onClick={e => e.stopPropagation()}
-                    >
-                        <div className="flex">
-                                                        <div className="flex-1 p-5">
-                                <button
-                                    onClick={() => setSelectedPolicy(null)}
-                                    className="absolute top-3 right-3 text-slate-400 hover:text-slate-600 transition-colors"
-                                >
-                                    <X className="w-4 h-4" />
-                                </button>
-                                <h3 className="text-sm font-semibold text-slate-900 leading-snug pr-5 mb-2">
-                                    {selectedPolicy.title}
-                                </h3>
-                                <div className="flex flex-wrap items-center gap-1.5 mb-3">
-                                    <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{selectedPolicy.dept?.replace(/_/g, ' ')}</span>
-                                    <PolicyTypeBadge type={selectedPolicy.policy_type} />
-                                    <span className="text-slate-300 text-xs">·</span>
-                                    <span className="text-xs text-slate-400 nums-tabular">{formatDate(selectedPolicy.published_date)}</span>
-                                </div>
-                                {selectedPolicy.ai_summary && (
-                                    <p className="text-xs text-slate-600 leading-relaxed mb-3">
-                                        {selectedPolicy.ai_summary}
-                                    </p>
-                                )}
-                                {selectedPolicy.url && (
-                                    <a
-                                        href={selectedPolicy.url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 text-xs text-primary-600 hover:text-primary-800 font-medium"
-                                    >
-                                        View source <ExternalLink className="w-3 h-3" />
-                                    </a>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
         </div>
     );
 }

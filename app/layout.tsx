@@ -4,13 +4,18 @@ import "./globals.css";
 import Link from "next/link";
 import { Landmark } from "lucide-react";
 import Navigation from "@/components/navigation/Navigation";
+import { SITE_URL } from "@/lib/site";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-    title: "UK AI Policy Tracker",
+    metadataBase: new URL(SITE_URL),
+    title: { default: "UK AI Policy Tracker", template: "%s | UK AI Policy Tracker" },
     description:
-        "An intelligence platform tracking UK AI law, regulation, strategy and guidance from government departments and regulators.",
+        "UK AI law, regulation, consultations, strategy and guidance from government departments and regulators, summarised and linked to the source. Updated weekly.",
+    openGraph: { siteName: "UK AI Policy Tracker", type: "website", locale: "en_GB" },
+    twitter: { card: "summary_large_image" },
+    alternates: { types: { "application/rss+xml": "/feed.xml" } },
 };
 
 function Header() {
@@ -38,10 +43,9 @@ function Header() {
 
                 {/* Right-side tools (desktop only; on mobile the hamburger takes the end slot) */}
                 <div className="hidden lg:flex items-center gap-3 shrink-0">
-                    <div className="flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        Feed live
-                    </div>
+                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600">
+                        Updated weekly
+                    </span>
                 </div>
             </div>
         </header>
@@ -57,6 +61,8 @@ function Footer() {
                         Summaries link to official sources and are not a substitute for legal advice.
                         {' '}·{' '}
                         <Link href="/privacy" className="underline hover:text-slate-700">Privacy policy</Link>
+                        {' '}·{' '}
+                        <a href="/feed.xml" className="underline hover:text-slate-700">RSS feed</a>
                     </p>
                 </div>
             </div>

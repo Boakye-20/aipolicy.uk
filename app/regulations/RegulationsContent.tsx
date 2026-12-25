@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Policy } from '@/types/policy';
+import Link from 'next/link';
 import { formatDate, withinDays } from '@/lib/utils';
+import { deptLabel } from '@/lib/departments';
 import { Shield, Clock, ExternalLink, Building2, X } from 'lucide-react';
-import { PolicyTypeBadge, NeutralBadge, DocumentTypeBadge, StatusChip, documentTypeCategory, DOCUMENT_TYPE_CATEGORIES } from '@/components/Badges';
+import { ClosingDate, PolicyTypeBadge, NeutralBadge, DocumentTypeBadge, StatusChip, documentTypeCategory, DOCUMENT_TYPE_CATEGORIES } from '@/components/Badges';
 import StatutoryBaseline from '@/components/StatutoryBaseline';
 
 interface RegulationsContentProps {
@@ -88,7 +90,7 @@ export default function RegulationsContent({ initialPolicies }: RegulationsConte
             <div className="mb-8">
                 <h1 className="text-3xl font-bold tracking-tight text-slate-900">Regulations monitor</h1>
                 <p className="mt-1 text-sm text-slate-600">
-                    AI law in force, and the guidance, consultations and decisions UK departments and regulators issue under it.
+                    The main UK laws that cover AI, and the guidance, consultations and decisions departments and regulators issue.
                 </p>
             </div>
 
@@ -96,7 +98,7 @@ export default function RegulationsContent({ initialPolicies }: RegulationsConte
 
             <div className="mb-4">
                 <h2 className="text-lg font-semibold text-slate-900">Regulator guidance &amp; consultations</h2>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-slate-500">
                     Coverage begins 1 January 2025. News, speeches and transparency records are in the Policy Explorer.
                 </p>
             </div>
@@ -157,14 +159,16 @@ export default function RegulationsContent({ initialPolicies }: RegulationsConte
 
             <div className="mb-4 flex flex-wrap items-center gap-3">
                 <select
+                    aria-label="Department"
                     value={filterDept}
                     onChange={(e) => setFilterDept(e.target.value)}
                     className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 >
                     <option value="">All departments</option>
-                    {departments.map(dept => <option key={dept} value={dept}>{dept}</option>)}
+                    {departments.map(dept => <option key={dept} value={dept}>{deptLabel(dept)}</option>)}
                 </select>
                 <select
+                    aria-label="Sector"
                     value={filterSector}
                     onChange={(e) => setFilterSector(e.target.value)}
                     className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
@@ -173,6 +177,7 @@ export default function RegulationsContent({ initialPolicies }: RegulationsConte
                     {sectors.map(sector => <option key={sector} value={sector}>{sector}</option>)}
                 </select>
                 <select
+                    aria-label="Document type"
                     value={filterDocType}
                     onChange={(e) => setFilterDocType(e.target.value)}
                     className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
@@ -181,6 +186,7 @@ export default function RegulationsContent({ initialPolicies }: RegulationsConte
                     {documentCategories.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
                 <select
+                    aria-label="Published within"
                     value={filterRecency}
                     onChange={(e) => setFilterRecency(e.target.value)}
                     className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
@@ -203,6 +209,7 @@ export default function RegulationsContent({ initialPolicies }: RegulationsConte
                     className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 />
                 <select
+                    aria-label="Sort order"
                     value={sortOrder}
                     onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest')}
                     className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
@@ -222,7 +229,7 @@ export default function RegulationsContent({ initialPolicies }: RegulationsConte
 
             <p className="mb-6 text-sm text-slate-500">
                 {filteredPolicies.length} document{filteredPolicies.length !== 1 ? 's' : ''}
-                {filterDept && ` · ${filterDept}`}
+                {filterDept && ` · ${deptLabel(filterDept)}`}
                 {filterSector && ` · ${filterSector}`}
                 {filterRecency && ` · ${filterRecency.toLowerCase()}`}
             </p>
@@ -230,7 +237,7 @@ export default function RegulationsContent({ initialPolicies }: RegulationsConte
             {filteredPolicies.length === 0 ? (
                 <div className="rounded-md border border-slate-200 bg-white p-12 text-center">
                     <Shield className="mx-auto mb-4 h-10 w-10 text-slate-300" />
-                    <h3 className="mb-1 text-base font-semibold text-slate-900">No documents found</h3>
+                    <h2 className="mb-1 text-base font-semibold text-slate-900">No documents found</h2>
                     <p className="text-sm text-slate-600">Try adjusting your filters.</p>
                 </div>
             ) : (
@@ -253,9 +260,9 @@ export default function RegulationsContent({ initialPolicies }: RegulationsConte
                                     className={`cursor-pointer ${selected?.url === policy.url ? 'bg-primary-50' : 'hover:bg-slate-50'}`}
                                 >
                                     <td className="max-w-md px-5 py-3 font-medium text-slate-900">
-                                        <span className="line-clamp-2">{policy.title}</span>
+                                        <button type="button" className="line-clamp-2 text-left">{policy.title}</button>
                                     </td>
-                                    <td className="px-5 py-3"><StatusChip format={policy.format} /></td>
+                                    <td className="px-5 py-3"><StatusChip format={policy.format} /><div><ClosingDate policy={policy} /></div></td>
                                     <td className="whitespace-nowrap px-5 py-3 text-slate-700">{policy.dept?.replace(/_/g, ' ')}</td>
                                     <td className="hidden whitespace-nowrap px-5 py-3 text-slate-700 lg:table-cell">{policy.sector_focus}</td>
                                     <td className="whitespace-nowrap px-5 py-3 text-right text-slate-500 nums-tabular">{formatDate(policy.published_date)}</td>
@@ -273,7 +280,7 @@ export default function RegulationsContent({ initialPolicies }: RegulationsConte
                         onClick={() => setSelected(null)}
                         aria-hidden="true"
                     />
-                    <aside className="absolute inset-y-0 right-0 flex w-full max-w-xl flex-col overflow-y-auto border-l border-slate-200 bg-white shadow-xl">
+                    <aside role="dialog" aria-modal="true" aria-label={selected.title} className="absolute inset-y-0 right-0 flex w-full max-w-xl flex-col overflow-y-auto border-l border-slate-200 bg-white shadow-xl">
                         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                                 {selected.dept?.replace(/_/g, ' ')} · {formatDate(selected.published_date)}
@@ -291,6 +298,7 @@ export default function RegulationsContent({ initialPolicies }: RegulationsConte
                             <div className="mt-3 flex flex-wrap gap-1.5">
                                 <PolicyTypeBadge type={selected.policy_type} />
                                 <DocumentTypeBadge format={selected.format} />
+                                <ClosingDate policy={selected} />
                                 {selected.sector_focus && <NeutralBadge>{selected.sector_focus}</NeutralBadge>}
                             </div>
                             <p className="mt-4 text-sm leading-relaxed text-slate-700">{selected.ai_summary}</p>
@@ -305,7 +313,8 @@ export default function RegulationsContent({ initialPolicies }: RegulationsConte
                                 </figure>
                             )}
                         </div>
-                        <div className="flex items-center justify-end border-t border-slate-200 px-6 py-4">
+                        <div className="flex items-center justify-between border-t border-slate-200 px-6 py-4">
+                            <Link href={`/policy/${selected.id}`} className="text-sm text-primary-600 hover:text-primary-700">Link to this summary</Link>
                             <a
                                 href={selected.url}
                                 target="_blank"

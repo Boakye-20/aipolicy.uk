@@ -4,6 +4,9 @@
 // Colour is reserved for the two fields that are genuinely meaningful to scan:
 // policy type and stage. Department/sector/topics stay plain neutral chips.
 
+import type { Policy } from '@/types/policy';
+import { formatDate } from '@/lib/utils';
+
 const POLICY_TYPE_DOT: Record<string, string> = {
     'Regulation & Compliance': 'bg-rose-500',
     'Strategy & Frameworks': 'bg-blue-500',
@@ -42,7 +45,7 @@ export function documentTypeLabel(raw?: string | null): { label: string; open: b
 
     // Consultations — keep open vs closed vs outcome distinct.
     if (f === 'open_consultation') return { label: 'Open consultation', open: true };
-    if (f === 'call_for_evidence') return { label: 'Call for evidence', open: true };
+    if (f === 'call_for_evidence' || f === 'open_call_for_evidence') return { label: 'Call for evidence', open: true };
     if (f === 'closed_consultation') return { label: 'Closed consultation', open: false };
     if (f === 'closed_call_for_evidence') return { label: 'Closed call for evidence', open: false };
     if (f === 'consultation_outcome' || f === 'call_for_evidence_outcome') return { label: 'Consultation outcome', open: false };
@@ -85,6 +88,7 @@ export function documentTypeLabel(raw?: string | null): { label: string; open: b
         national_statistics: 'Statistics',
         official_statistics: 'Statistics',
         cma_case: 'CMA case',
+        digital_markets_measure: 'Digital markets measure',
         blog: 'Blog',
         form: 'Form',
         standard: 'Standard',
@@ -132,6 +136,12 @@ export function StatusChip({ format }: { format?: string | null }) {
     );
 }
 
+// The deadline for a consultation that is still open; nothing otherwise.
+export function ClosingDate({ policy }: { policy: Pick<Policy, 'format' | 'closing_date'> }) {
+    if (!policy.closing_date || documentTypeCategory(policy.format) !== 'Open consultation') return null;
+    return <span className="whitespace-nowrap py-0.5 text-xs font-semibold text-amber-700">Closes {formatDate(policy.closing_date)}</span>;
+}
+
 // Coarse category for the document-type FILTER — groups the ~40 raw GOV.UK
 // types into a tidy set with an "Other" catch-all. The card badge still shows
 // the specific type (documentTypeLabel); this drives the filter and the
@@ -161,6 +171,6 @@ export function documentTypeCategory(raw?: string | null): string {
     if (['press_release', 'press_releases', 'news', 'news_story', 'news_stories', 'news_article', 'blog'].includes(f)) return 'News & press releases';
     if (['speech', 'speeches', 'oral_statement', 'written_statement', 'statement', 'statements'].includes(f)) return 'Speeches & statements';
     if (['transparency', 'algorithmic_transparency_record'].includes(f)) return 'Transparency';
-    if (['notice', 'decision', 'correspondence', 'cma_case'].includes(f)) return 'Notices & decisions';
+    if (['notice', 'decision', 'correspondence', 'cma_case', 'digital_markets_measure'].includes(f)) return 'Notices & decisions';
     return 'Other';
 }

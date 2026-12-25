@@ -2,20 +2,20 @@
 
 import { useState, useEffect } from 'react';
 import { Policy } from '@/types/policy';
+import Link from 'next/link';
 import { formatDate } from '@/lib/utils';
+import { deptLabel } from '@/lib/departments';
 import { Search, Download, ExternalLink } from 'lucide-react';
-import { PolicyTypeBadge, NeutralBadge, DocumentTypeBadge, documentTypeCategory, DOCUMENT_TYPE_CATEGORIES } from '@/components/Badges';
+import { ClosingDate, PolicyTypeBadge, NeutralBadge, DocumentTypeBadge, documentTypeCategory, DOCUMENT_TYPE_CATEGORIES } from '@/components/Badges';
 
 interface PolicyExplorerContentProps {
     initialPolicies: Policy[];
-    initialSearch: string;
-    initialDept: string;
 }
 
-export default function PolicyExplorerContent({ initialPolicies, initialSearch, initialDept }: PolicyExplorerContentProps) {
-    const [searchTerm, setSearchTerm] = useState(initialSearch);
+export default function PolicyExplorerContent({ initialPolicies }: PolicyExplorerContentProps) {
+    const [searchTerm, setSearchTerm] = useState('');
     const [filters, setFilters] = useState({
-        dept: initialDept,
+        dept: '',
         policyType: '',
         sector: '',
         documentType: '',
@@ -26,6 +26,23 @@ export default function PolicyExplorerContent({ initialPolicies, initialSearch, 
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 20;
 
+    // Keep the search and filters in the URL so a view can be shared or
+    // bookmarked. Read once on load, then written on every change.
+    const [urlRead, setUrlRead] = useState(false);
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        setSearchTerm(params.get('q') || '');
+        setFilters(f => Object.fromEntries(Object.keys(f).map(k => [k, params.get(k) || ''])) as typeof f);
+        setUrlRead(true);
+    }, []);
+    useEffect(() => {
+        if (!urlRead) return;
+        const params = new URLSearchParams();
+        for (const [k, v] of Object.entries({ q: searchTerm, ...filters })) if (v) params.set(k, v);
+        const query = params.toString();
+        window.history.replaceState(null, '', query ? `?${query}` : window.location.pathname);
+    }, [urlRead, searchTerm, filters]);
+
     const applyFilters = () => {
         let filtered = [...initialPolicies];
 
@@ -33,7 +50,6 @@ export default function PolicyExplorerContent({ initialPolicies, initialSearch, 
             const term = searchTerm.toLowerCase();
             filtered = filtered.filter(p =>
                 p.title?.toLowerCase().includes(term) ||
-                p.description?.toLowerCase().includes(term) ||
                 p.ai_summary?.toLowerCase().includes(term) ||
                 p.key_topics?.toLowerCase().includes(term)
             );
@@ -70,7 +86,7 @@ export default function PolicyExplorerContent({ initialPolicies, initialSearch, 
         if (filteredPolicies.length === 0) return;
         const csv = [
             Object.keys(filteredPolicies[0]).join(','),
-            ...filteredPolicies.map(p => Object.values(p).map(v => `"${v}"`).join(','))
+            ...filteredPolicies.map(p => Object.values(p).map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
         ].join('\n');
         const blob = new Blob([csv], { type: 'text/csv' });
         const url = window.URL.createObjectURL(blob);
@@ -99,7 +115,7 @@ export default function PolicyExplorerContent({ initialPolicies, initialSearch, 
             <div className="mb-6">
                 <h1 className="text-3xl font-bold tracking-tight text-slate-900">Policy explorer</h1>
                 <p className="mt-1 text-sm text-slate-600">
-                    Search and filter every tracked AI policy, regulation and guidance document.
+                    Search and filter every AI document tracked. The address bar keeps your filters, so you can bookmark or share a view.
                 </p>
             </div>
 
@@ -109,6 +125,7 @@ export default function PolicyExplorerContent({ initialPolicies, initialSearch, 
                         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-4.5 h-4.5" />
                         <input
                             type="text"
+                            aria-label="Search documents"
                             placeholder="Search by title, summary or topic…"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
@@ -128,19 +145,19 @@ export default function PolicyExplorerContent({ initialPolicies, initialSearch, 
 
             <div className="mb-4">
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 items-end gap-2">
-                    <select value={filters.dept} onChange={(e) => setFilters({ ...filters, dept: e.target.value })} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500">
+                    <select aria-label="Department" value={filters.dept} onChange={(e) => setFilters({ ...filters, dept: e.target.value })} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500">
                         <option value="">All departments</option>
-                        {departments.map(dept => <option key={dept} value={dept}>{dept}</option>)}
+                        {departments.map(dept => <option key={dept} value={dept}>{deptLabel(dept)}</option>)}
                     </select>
-                    <select value={filters.policyType} onChange={(e) => setFilters({ ...filters, policyType: e.target.value })} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500">
+                    <select aria-label="Policy type" value={filters.policyType} onChange={(e) => setFilters({ ...filters, policyType: e.target.value })} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500">
                         <option value="">All types</option>
                         {policyTypes.map(type => <option key={type} value={type}>{type}</option>)}
                     </select>
-                    <select value={filters.sector} onChange={(e) => setFilters({ ...filters, sector: e.target.value })} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500">
+                    <select aria-label="Sector" value={filters.sector} onChange={(e) => setFilters({ ...filters, sector: e.target.value })} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500">
                         <option value="">All sectors</option>
                         {sectors.map(sector => <option key={sector} value={sector}>{sector}</option>)}
                     </select>
-                    <select value={filters.documentType} onChange={(e) => setFilters({ ...filters, documentType: e.target.value })} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500">
+                    <select aria-label="Document type" value={filters.documentType} onChange={(e) => setFilters({ ...filters, documentType: e.target.value })} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500">
                         <option value="">All document types</option>
                         {documentCategories.map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
@@ -152,7 +169,7 @@ export default function PolicyExplorerContent({ initialPolicies, initialSearch, 
                         <span className="mb-1 px-0.5 text-[11px] font-medium text-slate-500">Published to</span>
                         <input type="date" value={filters.dateTo} onChange={(e) => setFilters({ ...filters, dateTo: e.target.value })} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500" />
                     </label>
-                    <select value={sortOrder} onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest')} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500">
+                    <select aria-label="Sort order" value={sortOrder} onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest')} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500">
                         <option value="newest">Newest first</option>
                         <option value="oldest">Oldest first</option>
                     </select>
@@ -162,33 +179,34 @@ export default function PolicyExplorerContent({ initialPolicies, initialSearch, 
 
             <p className="mb-6 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
                 <span>
-                    {filteredPolicies.length} {filteredPolicies.length === 1 ? 'policy' : 'policies'}
+                    {filteredPolicies.length} {filteredPolicies.length === 1 ? 'document' : 'documents'}
                     {searchTerm && ` · matching "${searchTerm}"`}
                 </span>
-                {lastUpdated && <span className="text-xs text-slate-400">Coverage from 1 Jan 2025 · Data current as of {lastUpdated}</span>}
+                {lastUpdated && <span className="text-xs text-slate-500">Coverage from 1 Jan 2025 · Data current as of {lastUpdated}</span>}
             </p>
 
             <div className="space-y-4">
                 {currentPolicies.length === 0 ? (
                     <div className="rounded-md border border-slate-200 bg-white p-12 text-center">
                         <Search className="w-10 h-10 text-slate-300 mx-auto mb-4" />
-                        <h3 className="text-base font-semibold text-slate-900 mb-1">No policies match your filters</h3>
+                        <h2 className="text-base font-semibold text-slate-900 mb-1">No documents match your filters</h2>
                         <p className="text-sm text-slate-600 mb-4">Try removing a filter or broadening your search.</p>
                         <button onClick={clearFilters} className="text-sm text-primary-600 hover:text-primary-700 font-medium">Clear all filters</button>
                     </div>
-                ) : currentPolicies.map((policy, index) => (
-                    <article key={index} className="rounded-md border border-slate-300 bg-white p-6 transition-colors hover:border-slate-400">
+                ) : currentPolicies.map((policy) => (
+                    <article key={policy.id} className="rounded-md border border-slate-300 bg-white p-6 transition-colors hover:border-slate-400">
                         <div className="flex items-start justify-between gap-4">
-                            <h3 className="text-base font-semibold leading-snug text-slate-900">{policy.title}</h3>
+                            <h2 className="text-base font-semibold leading-snug text-slate-900"><Link href={`/policy/${policy.id}`} prefetch={false} className="hover:text-primary-700">{policy.title}</Link></h2>
                             <span className="whitespace-nowrap text-sm text-slate-500 nums-tabular">{formatDate(policy.published_date)}</span>
                         </div>
 
-                        <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{policy.dept?.replace(/_/g, ' ')}</p>
+                        <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{deptLabel(policy.dept)}</p>
                         <p className="mt-3 text-sm leading-relaxed text-slate-700">{policy.ai_summary}</p>
 
                         <div className="mt-3 flex flex-wrap gap-1.5">
                             <PolicyTypeBadge type={policy.policy_type} />
                             <DocumentTypeBadge format={policy.format} />
+                            <ClosingDate policy={policy} />
                             {policy.sector_focus && <NeutralBadge>{policy.sector_focus}</NeutralBadge>}
                         </div>
 
