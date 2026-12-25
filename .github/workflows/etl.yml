@@ -22,11 +22,11 @@ on:
         required: false
         default: ""
       mode:
-        description: "extract (default), requalify-dry-run, requalify, requalify-revert, or check-model"
+        description: "extract (default), requalify-dry-run, requalify, requalify-revert, check-model, summaries-propose, summaries-apply, or summaries-revert"
         required: false
         default: "extract"
       revert_run_id:
-        description: "For requalify-revert: the run ID of the requalify run to undo"
+        description: "For requalify-revert: run ID of the requalify run. For summaries-apply/-revert: run ID of the summaries-propose run"
         required: false
         default: ""
 
@@ -64,6 +64,15 @@ jobs:
           run-id: ${{ github.event.inputs.revert_run_id }}
           github-token: ${{ github.token }}
 
+      - name: Fetch proposed summaries
+        if: github.event.inputs.mode == 'summaries-apply' || github.event.inputs.mode == 'summaries-revert'
+        uses: actions/download-artifact@v4
+        with:
+          name: summary-changes
+          path: ingestion
+          run-id: ${{ github.event.inputs.revert_run_id }}
+          github-token: ${{ github.token }}
+
       - name: Run extraction
         working-directory: ingestion
         env:
@@ -77,6 +86,9 @@ jobs:
             requalify)         python requalify.py; exit ;;
             requalify-revert)  python requalify.py --revert; exit ;;
             check-model)       python check_model.py; exit ;;
+            summaries-propose) python rewrite_summaries.py propose; exit ;;
+            summaries-apply)   python rewrite_summaries.py apply; exit ;;
+            summaries-revert)  python rewrite_summaries.py revert; exit ;;
           esac
           if [ -n "${{ github.event.inputs.since }}" ]; then
             python extract.py --since "${{ github.event.inputs.since }}"
@@ -96,4 +108,14 @@ jobs:
         with:
           name: status-snapshot
           path: ingestion/status_snapshot.json
+          retention-days: 90
+
+      # The old and new text of every proposed rewrite: review it, then apply or
+      # revert by this run's ID.
+      - name: Save proposed summaries
+        if: github.event.inputs.mode == 'summaries-propose'
+        uses: actions/upload-artifact@v4
+        with:
+          name: summary-changes
+          path: ingestion/summary_changes.json
           retention-days: 90

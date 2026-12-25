@@ -20,10 +20,12 @@ Run (from the ingestion/ folder, after `pip install -r requirements.txt`):
     python extract.py --since 2025-01-01
 """
 
+import html
 import os
 import re
 import sys
 import time
+import unicodedata
 import uuid
 import argparse
 import logging
@@ -218,9 +220,16 @@ class PolicyExtraction(BaseModel):
     audience: Literal["Government/Public Sector", "Business/Private Sector", "General Public"]
 
     ai_summary: str = Field(
-        description=("Exactly two sentences. First: what the document is. Second: the "
-                     "specific compliance or strategic implication for a UK organisation. "
-                     "No filler like 'this document outlines'. State facts."))
+        description=("Exactly two sentences, in British English. First: what the document "
+                     "says or announces. Second: what it changes in practice and for whom, "
+                     "naming the actual party (e.g. Meta, banks, schools, one government "
+                     "department), or who can take part or respond. Use 'must', 'required' or "
+                     "'need to' ONLY where the document itself places a binding duty on that "
+                     "named party. Never turn an announcement, plan, speech, opinion, funding "
+                     "offer, voluntary guidance or an order aimed at one company into a duty on "
+                     "'UK organisations'. If it creates no duty, describe the effect and leave "
+                     "duties out; do not add a sentence saying there are none. "
+                     "No filler like 'this document outlines'."))
 
     core_obligations: List[str] = Field(
         max_length=3,
@@ -250,9 +259,21 @@ _MAX_PAGES = 20  # safety cap: 2000 docs/dept is far beyond any realistic window
 # "Consultation" is not a policy_type in our schema — it's a document format — so
 # it has to be discovered by document type, not by the LLM's category output.
 CONSULTATION_DOC_TYPES = (
-    "open_consultation", "closed_consultation",
-    "consultation_outcome", "call_for_evidence",
+    "open_consultation", "closed_consultation", "consultation_outcome",
+    "open_call_for_evidence", "closed_call_for_evidence", "call_for_evidence_outcome",
 )
+# Still taking responses. "call_for_evidence" is only on old rows; GOV.UK no longer uses it.
+OPEN_DOC_TYPES = ("open_consultation", "open_call_for_evidence", "call_for_evidence")
+
+# Sources that could not be read this run. The run still saves everything it did
+# get, then exits non-zero so GitHub marks it failed and emails the owner.
+SOURCE_FAILURES: list[str] = []
+
+
+def source_failed(name: str, exc) -> None:
+    log.error(f"{name} fetch failed: {exc}")
+    if name not in SOURCE_FAILURES:
+        SOURCE_FAILURES.append(name)
 
 
 def fetch_documents(dept_slug: str, since: str) -> list[dict]:
@@ -281,7 +302,7 @@ def fetch_documents(dept_slug: str, since: str) -> list[dict]:
             page = data.get("results", [])
             total = data.get("total", len(page))
         except Exception as e:
-            log.error(f"GOV.UK fetch failed for {dept_slug} (start={start}): {e}")
+            source_failed(f"GOV.UK {dept_slug}", e)
             break
 
         results.extend(page)
@@ -355,7 +376,7 @@ def fetch_consultations(dept_slug: str, since: str) -> list[dict]:
             page = data.get("results", [])
             total = data.get("total", len(page))
         except Exception as e:
-            log.error(f"GOV.UK consultation fetch failed for {dept_slug} (start={start}): {e}")
+            source_failed(f"GOV.UK consultations {dept_slug}", e)
             break
 
         results.extend(page)
@@ -424,14 +445,19 @@ ICO_LOOKBACK_DAYS = 30
 _ICO_UA = {"User-Agent": "Mozilla/5.0 (compatible; aipolicy.uk-etl/1.0)"}
 
 
+def _parse_ico_date(raw: str) -> Optional[str]:
+    try:
+        return datetime.strptime(raw, "%d %B %Y").date().isoformat()
+    except ValueError:
+        return None
+
+
 def _fetch_ico_article(url: str) -> Optional[dict]:
     """One GET per article. Pulls title (<h1>), the page's own Date/Type
     metadata line, and the full body text out of the same response — title
     and body are checked for AI relevance by the caller using the actual
     article content, not just the title (many ICO articles have generic
     titles, e.g. routine enforcement notices, that still cover AI topics)."""
-    import html as html_module
-
     try:
         r = requests.get(url, timeout=30, headers=_ICO_UA)
         r.raise_for_status()
@@ -446,7 +472,7 @@ def _fetch_ico_article(url: str) -> Optional[dict]:
     # first h1 that isn't the banner.
     title = ""
     for m in re.finditer(r"<h1[^>]*>([^<]+)</h1>", page):
-        candidate = html_module.unescape(m.group(1)).strip()
+        candidate = html.unescape(m.group(1)).strip()
         if candidate and "user survey" not in candidate.lower():
             title = candidate
             break
@@ -471,9 +497,10 @@ def _fetch_ico_article(url: str) -> Optional[dict]:
     end = page.find("</main>")
     if start == -1:
         return None
+    start = page.find(">", start) + 1  # past the opening tag's own attributes
     chunk = page[start: end if end != -1 else start + 20000]
     clean = re.sub(r"<[^>]+>", " ", chunk)
-    clean = re.sub(r"\s+", " ", html_module.unescape(clean)).strip()
+    clean = re.sub(r"\s+", " ", html.unescape(clean)).strip()
 
     if not title or len(clean) < 200:
         return None
@@ -487,6 +514,7 @@ def _fetch_ico_article(url: str) -> Optional[dict]:
         "_dept_slug": "ico",
         "_body_cache": clean[:18000],  # reused by extract() — no second fetch
         "_status": meta("Status"),     # consultations only: "Open" / "Closed"
+        "_closing_date": _parse_ico_date(meta("Closing date")),
     }
 
 
@@ -499,7 +527,7 @@ def fetch_ico_documents(since: str) -> list[dict]:
         r.raise_for_status()
         xml = r.text
     except Exception as e:
-        log.error(f"ICO sitemap fetch failed: {e}")
+        source_failed("ICO sitemap", e)
         return []
 
     since_dt = datetime.strptime(since, "%Y-%m-%d")
@@ -548,7 +576,7 @@ def fetch_ico_consultations(since: str) -> list[dict]:
         r.raise_for_status()
         xml = r.text
     except Exception as e:
-        log.error(f"ICO sitemap fetch failed: {e}")
+        source_failed("ICO sitemap", e)
         return []
 
     since_month = since[:7]
@@ -606,8 +634,6 @@ def _fetch_fca_article(url: str) -> Optional[dict]:
     """One GET per article. Title/type/date sit before <article>; body sits
     inside <article>...</article> (a small feedback-form tail gets swept in
     as harmless noise, same tradeoff as ICO's breadcrumb)."""
-    import html as html_module
-
     try:
         r = requests.get(url, timeout=30, headers=_ICO_UA)
         r.raise_for_status()
@@ -617,7 +643,7 @@ def _fetch_fca_article(url: str) -> Optional[dict]:
         return None
 
     h1 = re.search(r'<h1[^>]*class="page-header"[^>]*>\s*<span>([^<]+)</span>', page)
-    title = html_module.unescape(h1.group(1)).strip() if h1 else ""
+    title = html.unescape(h1.group(1)).strip() if h1 else ""
 
     type_m = re.search(r'<span class="type">([^<]+)</span>', page)
     doc_type = type_m.group(1).strip() if type_m else "News"
@@ -636,7 +662,7 @@ def _fetch_fca_article(url: str) -> Optional[dict]:
         return None
     chunk = page[start: end + len("</article>") if end != -1 else start + 20000]
     clean = re.sub(r"<[^>]+>", " ", chunk)
-    clean = re.sub(r"\s+", " ", html_module.unescape(clean)).strip()
+    clean = re.sub(r"\s+", " ", html.unescape(clean)).strip()
 
     if not title or len(clean) < 200:
         return None
@@ -662,7 +688,7 @@ def fetch_fca_documents(since: str) -> list[dict]:
         idx.raise_for_status()
         sub_sitemaps = re.findall(r"<loc>(https://www\.fca\.org\.uk/sitemap\.xml\?page=\d+)</loc>", idx.text)
     except Exception as e:
-        log.error(f"FCA sitemap index fetch failed: {e}")
+        source_failed("FCA sitemap", e)
         return []
 
     since_dt = datetime.strptime(since, "%Y-%m-%d")
@@ -673,7 +699,7 @@ def fetch_fca_documents(since: str) -> list[dict]:
             r.raise_for_status()
             xml = r.text
         except Exception as e:
-            log.error(f"FCA sub-sitemap fetch failed for {sm_url}: {e}")
+            source_failed("FCA sitemap", e)
             continue
         for m in re.finditer(r"<loc>(https://www\.fca\.org\.uk/[^<]+)</loc>(?:<lastmod>([^<]+)</lastmod>)?", xml):
             url, lastmod = m.group(1), m.group(2)
@@ -760,7 +786,7 @@ def load_ofcom_documents() -> list[dict]:
 def extract(doc: dict) -> Optional[PolicyExtraction]:
     title = doc.get("title", "")
     url = doc.get("link", "")
-    source_text = (doc.get("_body_cache")        # already fetched (e.g. ICO)
+    source_text = doc["_source_text"] = (doc.get("_body_cache")        # already fetched (e.g. ICO)
                    or fetch_body_text(url)        # GOV.UK Content API
                    or f"{title}\n\n{doc.get('description', '')}")
     try:
@@ -775,6 +801,8 @@ def extract(doc: dict) -> Optional[PolicyExtraction]:
                      "imposes on an organisation (an action, duty, deadline or prohibition), "
                      "never policy aims or goals, and never pad the list — an empty list is "
                      "correct when the document imposes no obligations. "
+                     "The same rule applies to ai_summary: do not state or imply a duty the "
+                     "document does not impose. "
                      "The source_quote must be copied verbatim from the text provided.")},
                 {"role": "user", "content":
                     f"Title: {title}\nURL: {url}\n\nSource text:\n{source_text}"},
@@ -792,11 +820,20 @@ def extract(doc: dict) -> Optional[PolicyExtraction]:
 MIN_AI_FOCUS = 6
 
 
-def passes_quote_gate(e: PolicyExtraction) -> bool:
-    """Obligations claimed but no verbatim quote -> route to review, not live."""
-    if e.core_obligations and not (e.source_quote and e.source_quote.strip()):
-        return False
-    return True
+def _normalise_quote(text: str) -> str:
+    """Letters and digits only, so curly quotes, tags and spacing don't matter."""
+    text = html.unescape(unicodedata.normalize("NFKC", text or "")).lower()
+    return " ".join(re.findall(r"[^\W_]+", text))
+
+
+def quote_in_source(quote: Optional[str], source_text: str) -> bool:
+    q = _normalise_quote(quote or "")
+    return bool(q) and q in _normalise_quote(source_text)
+
+
+def passes_quote_gate(e: PolicyExtraction, source_text: str) -> bool:
+    """Obligations claimed without a quote that is really in the source -> review."""
+    return not e.core_obligations or quote_in_source(e.source_quote, source_text)
 
 
 # ----------------------------------------------------------------------------
@@ -818,6 +855,15 @@ def recency_label(days: Optional[int]) -> str:
     if days <= 365:
         return "Last year"
     return "Older"
+
+
+def closing_date(doc: dict) -> Optional[str]:
+    """Consultations and calls for evidence only: the day responses close."""
+    if doc.get("_closing_date"):
+        return doc["_closing_date"]
+    if doc.get("format") in CONSULTATION_DOC_TYPES and doc.get("link", "").startswith("https://www.gov.uk/"):
+        return _govuk_consultation(doc["link"])[1]
+    return None
 
 
 def build_row(doc: dict, e: PolicyExtraction) -> dict:
@@ -883,6 +929,7 @@ def build_row(doc: dict, e: PolicyExtraction) -> dict:
         "requires_action": e.requires_action,
         "core_obligations": e.core_obligations,            # text[] in Postgres
         "source_quote": e.source_quote,
+        "closing_date": closing_date(doc),
         **row_dates,
     }
 
@@ -900,7 +947,7 @@ DB_COLUMNS = [
     "days_since_published", "summary_word_count", "topics_count", "url",
     "description", "format", "display_type", "collection_date", "week_of_year",
     "relevance_score", "requires_action", "core_obligations", "source_quote",
-    "status",
+    "status", "closing_date",
 ]
 # Columns updated on conflict (everything except the identity/dedup keys).
 _UPDATE_COLS = [c for c in DB_COLUMNS if c not in ("id", "url")]
@@ -978,7 +1025,7 @@ def _process_doc(holder: _ConnHolder, doc: dict, seen: set, counts: dict) -> Non
     if e.ai_focus < MIN_AI_FOCUS and not title_names_ai(doc.get("title", "")):
         status = "excluded"
     else:
-        status = "live" if passes_quote_gate(e) else "review"
+        status = "live" if passes_quote_gate(e, doc["_source_text"]) else "review"
 
     for attempt in range(2):
         try:
@@ -1000,32 +1047,34 @@ def _process_doc(holder: _ConnHolder, doc: dict, seen: set, counts: dict) -> Non
 
 def refresh_open_consultations(conn) -> None:
     """Re-check stored open consultations/calls for evidence against their
-    source (GOV.UK content API, or the ICO page's Status field) and flip the
-    document type once the window closes.
+    source (GOV.UK content API, or the ICO page's Status field), flip the
+    document type once the window closes, and keep the closing date current
+    (deadlines get extended).
 
     HTTP only, no LLM cost. Needed because GOV.UK does not reliably bump
     public_timestamp when a consultation closes, so the date-window sweep can
     miss the open -> closed transition and the site would keep showing a stale
     "open consultation" status."""
     with conn.cursor() as cur:
-        cur.execute(
-            'select id, url from "Policy" '
-            'where "format" in (\'open_consultation\', \'call_for_evidence\') '
-            'and (url like \'%gov.uk%\' or url like \'https://ico.org.uk/%\')'
-        )
+        cur.execute('select id, url, "format" from "Policy" where "format" = any(%s) '
+                    'or ("format" = any(%s) and closing_date is null)',
+                    (list(OPEN_DOC_TYPES), list(CONSULTATION_DOC_TYPES)))
         rows = cur.fetchall()
-    if not rows:
-        return
-    log.info(f"Re-checking {len(rows)} stored open consultations for closure...")
+    log.info(f"Re-checking {len(rows)} stored consultations...")
     flipped = 0
-    for pid, url in rows:
+    for pid, url, stored in rows:
         if url.startswith("https://ico.org.uk/"):
             doc = _fetch_ico_article(url)
+            closes = doc["_closing_date"] if doc else None
             doc_type = ("closed_consultation"
-                        if doc and doc["_status"].lower() == "closed" else "")
+                        if doc and doc["_status"].lower() == "closed" else stored)
         else:
-            doc_type = _govuk_document_type(url)
-        if doc_type and doc_type not in ("open_consultation", "call_for_evidence"):
+            doc_type, closes = _govuk_consultation(url)
+        doc_type = doc_type or stored
+        if closes:
+            with conn.cursor() as cur:
+                cur.execute('update "Policy" set closing_date = %s where id = %s', (closes, pid))
+        if stored in OPEN_DOC_TYPES and doc_type not in OPEN_DOC_TYPES:
             with conn.cursor() as cur:
                 cur.execute(
                     'update "Policy" set "format" = %s, "display_type" = %s where id = %s',
@@ -1037,16 +1086,19 @@ def refresh_open_consultations(conn) -> None:
     log.info(f"Consultation refresh done: {flipped} flipped to closed.")
 
 
-def _govuk_document_type(url: str) -> str:
+def _govuk_consultation(url: str) -> tuple[str, Optional[str]]:
+    """(document_type, closing date YYYY-MM-DD) from the GOV.UK content API."""
     api_url = url.replace("https://www.gov.uk/", "https://www.gov.uk/api/content/")
     try:
         r = requests.get(api_url, timeout=30)
         if r.status_code != 200:
-            return ""
-        return (r.json() or {}).get("document_type") or ""
+            return "", None
+        data = r.json() or {}
+        closes = (data.get("details") or {}).get("closing_date")
+        return data.get("document_type") or "", closes[:10] if closes else None
     except Exception as exc:
         log.warning(f"  consultation re-check failed for {url}: {exc}")
-        return ""
+        return "", None
 
 
 # ----------------------------------------------------------------------------
@@ -1064,6 +1116,10 @@ def run(since: Optional[str], days: Optional[int]):
 
     holder = _ConnHolder(_connect())
     try:
+        # Matches schema.prisma; here so the column exists before the first write.
+        with holder.conn.cursor() as cur:
+            cur.execute('alter table "Policy" add column if not exists closing_date timestamp(3)')
+
         seen = existing_urls(holder.conn)
         log.info(f"{len(seen)} documents already in database")
 
@@ -1105,6 +1161,9 @@ def run(since: Optional[str], days: Optional[int]):
     if new_review:
         log.warning(f"{new_review} rows need a human glance: set status='live' in the "
                     f"database after checking (obligations claimed without a verbatim quote).")
+    if SOURCE_FAILURES:
+        # Everything readable has been saved; fail the run so somebody is told.
+        sys.exit(f"FAILED SOURCES (nothing collected from these): {', '.join(SOURCE_FAILURES)}")
 
 
 if __name__ == "__main__":
