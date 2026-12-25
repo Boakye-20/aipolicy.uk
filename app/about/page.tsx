@@ -104,7 +104,7 @@ export default function About() {
                         <div>
                             <h3 className="text-lg font-semibold text-gray-900 mb-2">Analysis & Categorisation</h3>
                             <p className="text-gray-700">
-                                The full text of each document goes to a language model (gpt-4o-mini), which fills in a fixed form: policy type, sector, a two-sentence summary, any obligations with the exact quote they came from, and a score for how much the document is about AI.
+                                The full text of each document goes to a language model (gpt-6-luna), which fills in a fixed form: policy type, sector, a two-sentence summary, any obligations with the exact quote they came from, and a score for how much the document is about AI.
                             </p>
                         </div>
                     </div>
@@ -210,7 +210,7 @@ export default function About() {
                     </div>
                     <div className="ml-3">
                         <p className="text-sm text-blue-700">
-                            This is a portfolio project built with Next.js, TypeScript, and Tailwind CSS. The application demonstrates modern web development practices and data visualization techniques. Automated categorisation uses gpt-4o-mini.
+                            This is a portfolio project built with Next.js, TypeScript, and Tailwind CSS. The application demonstrates modern web development practices and data visualization techniques. Automated categorisation uses gpt-6-luna.
                         </p>
                     </div>
                 </div>

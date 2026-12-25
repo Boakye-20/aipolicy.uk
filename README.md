@@ -46,7 +46,7 @@ Open http://localhost:3000.
 ## How it works
 
 ```
-GOV.UK, ICO, FCA, Ofcom  ->  weekly job  ->  AI filter  ->  gpt-4o-mini  ->  Postgres  ->  website
+GOV.UK, ICO, FCA, Ofcom  ->  weekly job  ->  AI filter  ->  gpt-6-luna  ->  Postgres  ->  website
 ```
 
 1. **Collect.** Every Monday at 06:00 UTC a GitHub Actions job runs `ingestion/extract.py`.
@@ -61,7 +61,7 @@ GOV.UK, ICO, FCA, Ofcom  ->  weekly job  ->  AI filter  ->  gpt-4o-mini  ->  Pos
    enough. A hit only in the body needs at least 3 clear mentions, and "automated
    decision" on its own never counts. Titles containing "privacy notice" or
    "personal information charter" are skipped.
-3. **Label.** The full text goes to `gpt-4o-mini`, which must fill in a fixed form:
+3. **Label.** The full text goes to `gpt-6-luna`, which must fill in a fixed form:
    policy type, sector, a two-sentence summary, any obligations with the exact quote
    they came from, and an `ai_focus` score from 1 to 10 for how much the document is
    actually about AI.
@@ -82,7 +82,7 @@ currently finds nothing, and the labels come from a model, so some will be wrong
 ## Updating the data
 
 The pipeline lives in `ingestion/`. It fetches documents, classifies them with
-`gpt-4o-mini`, and writes them to Postgres.
+`gpt-6-luna`, and writes them to Postgres.
 
 ```bash
 cd ingestion
@@ -104,6 +104,12 @@ The same workflow has a `mode` input for cleaning up existing rows with
 `requalify-dry-run` prints what would change, `requalify` applies it (and saves an
 undo snapshot as a run artifact), and `requalify-revert` restores it (give the
 `revert_run_id` of the run to undo).
+
+The model is set in `ingestion/extract.py` (`ETL_MODEL`, default `gpt-6-luna`) and is a
+reasoning model, so it takes `ETL_REASONING_EFFORT` (default `low`) instead of a
+temperature. The `check-model` mode runs the real extraction at each effort level on
+recent documents and prints the measured token use and cost, without writing anything.
+OpenAI retires models regularly, so rerun it when switching model.
 
 ## The review gate
 
