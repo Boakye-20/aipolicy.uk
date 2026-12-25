@@ -22,6 +22,8 @@ const PINNED_URLS = new Set([
     'https://www.gov.uk/government/publications/ai-cyber-security-code-of-practice',
     'https://www.gov.uk/government/publications/generative-ai-product-safety-standards',
     'https://www.gov.uk/government/publications/the-regulation-of-artificial-intelligence-as-a-medical-device-government-response-to-the-rhc',
+    'https://www.gov.uk/government/publications/ofquals-approach-to-regulating-the-use-of-artificial-intelligence-in-the-qualifications-sector',
+    'https://www.gov.uk/government/publications/government-response-to-the-national-commissions-recommendations-on-the-regulation-of-ai-in-healthcare',
 ]);
 
 export function isRegulatoryDocument(p: Pick<Policy, 'format' | 'policy_type' | 'title' | 'dept' | 'url'>): boolean {
@@ -30,7 +32,9 @@ export function isRegulatoryDocument(p: Pick<Policy, 'format' | 'policy_type' | 
     return (
         p.policy_type === 'Regulation & Compliance' ||
         (CONSULTATION_CATEGORIES.has(category) && AI_TITLE.test(p.title)) ||
-        (REGULATORS.has(p.dept) && category === 'Guidance') ||
+        // Only guidance on how to comply: regulators also file application
+        // forms and programme reports as "guidance".
+        (REGULATORS.has(p.dept) && category === 'Guidance' && p.policy_type === 'Implementation Guidance') ||
         PINNED_URLS.has(p.url)
     );
 }

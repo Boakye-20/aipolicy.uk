@@ -636,19 +636,20 @@ def fetch_ico_consultations(since: str) -> list[dict]:
 # handful of FCA documents (verified: 3 total in a 6-month test window) — the
 # FCA's real publishing happens on its own site, not through GOV.UK.
 #
-# fca.org.uk's sitemap.xml is a sitemap INDEX with 2 sub-sitemaps (~50,000
+# fca.org.uk's sitemap-main.xml is a sitemap INDEX with 2 sub-sitemaps (~50,000
 # URLs combined, confirmed via fetch). The vast majority (~18,000) are
 # "news/warnings" — consumer alerts about scam/clone firms, not policy — so
 # those are excluded by path. The genuine policy/regulatory paths (confirmed
 # by inspecting real path-prefix counts) are whitelisted below.
 # ----------------------------------------------------------------------------
-FCA_SITEMAP_INDEX = "https://www.fca.org.uk/sitemap.xml"
+FCA_SITEMAP_INDEX = "https://www.fca.org.uk/sitemap-main.xml"
 FCA_POLICY_PATHS = (
     "/news/press-releases/", "/news/news-stories/", "/news/statements/",
     "/news/speeches/", "/publications/policy-statements/",
     "/publications/consultation-papers/", "/publications/finalised-guidance/",
     "/publications/feedback-statements/", "/publications/guidance-consultations/",
-    "/publications/discussion-papers/",
+    "/publications/discussion-papers/", "/publications/good-poor-practice/",
+    "/publications/multi-firm-reviews/", "/publications/research-notes/",
 )
 
 # Hyphenated AI tokens for cheap URL-slug pre-filtering (FCA slugs are descriptive).
@@ -663,9 +664,10 @@ def _url_looks_ai(url: str) -> bool:
 
 
 def _fetch_fca_article(url: str) -> Optional[dict]:
-    """One GET per article. Title/type/date sit before <article>; body sits
-    inside <article>...</article> (a small feedback-form tail gets swept in
-    as harmless noise, same tradeoff as ICO's breadcrumb)."""
+    """One GET per article. Title/type/date are <meta> tags; body sits
+    inside <article>...</article>, or <main> on pages without one (a small
+    feedback-form tail gets swept in as harmless noise, same tradeoff as
+    ICO's breadcrumb)."""
     try:
         r = requests.get(url, timeout=30, headers=_ICO_UA)
         r.raise_for_status()
@@ -674,25 +676,27 @@ def _fetch_fca_article(url: str) -> Optional[dict]:
         log.error(f"FCA article fetch failed for {url}: {e}")
         return None
 
-    h1 = re.search(r'<h1[^>]*class="page-header"[^>]*>\s*<span>([^<]+)</span>', page)
-    title = html.unescape(h1.group(1)).strip() if h1 else ""
+    # The <meta> tags survive redesigns; the page layout has not.
+    def meta(prop: str) -> str:
+        m = re.search(rf'<meta property="{prop}" content="([^"]*)"', page)
+        return html.unescape(m.group(1)).strip() if m else ""
 
-    type_m = re.search(r'<span class="type">([^<]+)</span>', page)
-    doc_type = type_m.group(1).strip() if type_m else "News"
-
-    date_m = re.search(r'<time datetime="([^"]+)"', page)
-    pub_date = None
-    if date_m:
-        try:
-            pub_date = datetime.strptime(date_m.group(1)[:10], "%Y-%m-%d").date()
-        except ValueError:
-            pub_date = None
+    title = meta("og:title")
+    doc_type = meta("funnelback:type").split(",")[0] or "News"
+    try:
+        pub_date = datetime.strptime(meta("funnelback:published-date"), "%Y/%m/%d").date()
+    except ValueError:
+        pub_date = None
 
     start = page.find("<article")
     end = page.find("</article>")
     if start == -1:
+        start, end = page.find("<main"), page.find("</main>")
+    if start == -1:
+        log.error(f"FCA page layout not recognised: {url}")
         return None
-    chunk = page[start: end + len("</article>") if end != -1 else start + 20000]
+    chunk = page[start: end if end != -1 else start + 20000]
+    chunk = re.sub(r"<(script|style)\b.*?</\1>", " ", chunk, flags=re.S)
     clean = re.sub(r"<[^>]+>", " ", chunk)
     clean = re.sub(r"\s+", " ", html.unescape(clean)).strip()
 
@@ -718,7 +722,10 @@ def fetch_fca_documents(since: str) -> list[dict]:
     try:
         idx = requests.get(FCA_SITEMAP_INDEX, timeout=30)
         idx.raise_for_status()
-        sub_sitemaps = re.findall(r"<loc>(https://www\.fca\.org\.uk/sitemap\.xml\?page=\d+)</loc>", idx.text)
+        sub_sitemaps = re.findall(r"<loc>(https://www\.fca\.org\.uk/sitemap-main\.xml\?page=\d+)</loc>", idx.text)
+        if not sub_sitemaps:
+            # The FCA moved its sitemap once and this source silently found nothing.
+            raise ValueError("no pages listed; the FCA has changed its sitemap")
     except Exception as e:
         source_failed("FCA sitemap", e)
         return []
@@ -752,15 +759,21 @@ def fetch_fca_documents(since: str) -> list[dict]:
             except ValueError:
                 continue
 
-    relevant = []
+    relevant, unreadable = [], 0
     for url in candidate_urls:
         doc = _fetch_fca_article(url)
         if not doc:
+            unreadable += 1
+            continue
+        # The sitemap gives the last edit, so old pages turn up when touched.
+        if doc["public_timestamp"] < since:
             continue
         if is_ai_relevant_doc(doc["title"], doc["_body_cache"]):
             relevant.append(doc)
         time.sleep(0.2)
 
+    if candidate_urls and unreadable == len(candidate_urls):
+        source_failed("FCA pages", f"none of {unreadable} pages could be read; the FCA may have changed its layout")
     log.info(f"  FCA: {len(candidate_urls)} policy docs in window, {len(relevant)} AI-relevant")
     return relevant
 

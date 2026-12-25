@@ -88,9 +88,8 @@ for every count on the site. Above the Regulations table is a hand-written "Key 
 legislation" list (`components/StatutoryBaseline.tsx`) with each law's status. It is not
 produced by the pipeline, so update it when AI law is made or commenced.
 
-Known gaps: Ofcom only has the documents someone has added by hand, the FCA site source
-currently finds nothing (FCA documents come through GOV.UK), the Bank of England is not
-covered, and the summaries and labels come from a model, so some will be wrong.
+Known gaps: Ofcom only has the documents someone has added by hand, the Bank of England is
+not covered, and the summaries and labels come from a model, so some will be wrong.
 
 ## Updating the data
 
