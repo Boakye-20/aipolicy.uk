@@ -22,7 +22,7 @@ on:
         required: false
         default: ""
       mode:
-        description: "extract (default), requalify-dry-run, requalify, or requalify-revert"
+        description: "extract (default), requalify-dry-run, requalify, requalify-revert, or check-model"
         required: false
         default: "extract"
       revert_run_id:
@@ -76,6 +76,7 @@ jobs:
             requalify-dry-run) python requalify.py --dry-run; exit ;;
             requalify)         python requalify.py; exit ;;
             requalify-revert)  python requalify.py --revert; exit ;;
+            check-model)       python check_model.py; exit ;;
           esac
           if [ -n "${{ github.event.inputs.since }}" ]; then
             python extract.py --since "${{ github.event.inputs.since }}"
