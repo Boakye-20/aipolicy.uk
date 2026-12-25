@@ -19,7 +19,6 @@ A Python pipeline reads the sources, summarises each document with an LLM and wr
 | `/analytics` | Charts of trends over time |
 | `/about`, `/privacy` | Background and policy pages |
 | `/feed.xml` | RSS feed of the newest documents |
-| `/updates.json` | Feed read by the AI Compliance Tool |
 
 ## Running it locally
 
