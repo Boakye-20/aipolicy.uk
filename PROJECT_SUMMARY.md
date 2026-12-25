@@ -29,7 +29,7 @@ GOV.UK / ICO / FCA
 | Charts | Recharts |
 | Icons | lucide-react |
 | ORM | Prisma → PostgreSQL (Neon) |
-| ETL | Python 3.11+, OpenAI (`gpt-4o-mini`), `psycopg`, `pydantic` |
+| ETL | Python 3.11+, OpenAI (`gpt-6-luna`), `psycopg`, `pydantic` |
 | Hosting | Vercel (frontend), GitHub Actions (scheduled ETL) |
 
 ## Page pattern

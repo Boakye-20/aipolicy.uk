@@ -56,7 +56,11 @@ if not DATABASE_URL:
     sys.exit("ERROR: DATABASE_URL not set. Put it in ingestion/.env or your environment.")
 
 client = OpenAI(api_key=OPENAI_API_KEY)
-MODEL = os.environ.get("ETL_MODEL", "gpt-4o-mini")  # swap via env if you want
+MODEL = os.environ.get("ETL_MODEL", "gpt-6-luna")  # swap via env if you want
+# gpt-6-luna is a reasoning model: it takes reasoning_effort, not temperature
+# (gpt-4o-mini, which it replaces, retires 14 Jan 2027). Reasoning tokens bill as
+# output, so keep this low; check_model.py measures the cost of each level.
+REASONING_EFFORT = os.environ.get("ETL_REASONING_EFFORT", "low")
 
 GOV_UK_SEARCH = "https://www.gov.uk/api/search.json"
 
@@ -758,7 +762,7 @@ def extract(doc: dict) -> Optional[PolicyExtraction]:
     try:
         completion = client.beta.chat.completions.parse(
             model=MODEL,
-            temperature=0,
+            reasoning_effort=REASONING_EFFORT,
             messages=[
                 {"role": "system", "content":
                     ("You are a regulatory data extraction engine for UK AI policy. "

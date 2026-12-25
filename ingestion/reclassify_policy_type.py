@@ -73,7 +73,7 @@ def classify(title, body):
     try:
         c = e.client.beta.chat.completions.parse(
             model=e.MODEL,
-            temperature=0,
+            reasoning_effort=e.REASONING_EFFORT,
             messages=[
                 {"role": "system", "content": SYSTEM},
                 {"role": "user", "content": f"Title: {title}\n\n{body}"},
