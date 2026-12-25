@@ -78,6 +78,9 @@ log = logging.getLogger("etl")
 # database (underscores, "Treasury" not "HM Treasury") so the dept filter doesn't
 # fragment into duplicate "Cabinet Office" vs "Cabinet_Office" entries.
 DEPARTMENTS = {
+    # DSIT's work was split between the next two and the Cabinet Office in July 2026.
+    "department-for-business-innovation-science-and-trade": ("DBIST", "Innovation & Business"),
+    "department-for-digital-culture-media-and-sport":  ("DCMS", "Innovation & Business"),
     "department-for-science-innovation-and-technology": ("DSIT", "Innovation & Business"),
     "department-for-business-and-trade":               ("DBT", "Innovation & Business"),
     "cabinet-office":                                  ("Cabinet_Office", "Central Government"),
@@ -87,7 +90,36 @@ DEPARTMENTS = {
     "department-for-education":                        ("DfE", "Education"),
     "competition-and-markets-authority":               ("CMA", "Regulators"),
     "financial-conduct-authority":                     ("FCA", "Regulators"),
+    "medicines-and-healthcare-products-regulatory-agency": ("MHRA", "Regulators"),
+    "intellectual-property-office":                    ("IPO", "Regulators"),
+    "ofqual":                                          ("Ofqual", "Regulators"),
+    "prime-ministers-office-no-10":                    ("No_10", "Central Government"),
 }
+# Known to be closed. Still swept, because their old pages keep being updated.
+CLOSED_DEPARTMENTS = {
+    "department-for-science-innovation-and-technology", "department-for-business-and-trade",
+}
+
+
+def check_departments() -> None:
+    """Fail the run if a department we rely on has closed or been renamed.
+
+    A closed department simply stops publishing, so the sweep looks healthy while
+    missing everything its successor puts out: DSIT closed in July 2026 and
+    nobody noticed until December."""
+    for slug in DEPARTMENTS:
+        if slug in CLOSED_DEPARTMENTS:
+            continue
+        try:
+            r = requests.get(f"https://www.gov.uk/api/organisations/{slug}", timeout=30)
+            r.raise_for_status()
+            status = (r.json().get("details") or {}).get("govuk_status")
+        except Exception as exc:
+            source_failed(f"GOV.UK organisation {slug}", exc)
+            continue
+        if status == "closed":
+            source_failed(f"GOV.UK organisation {slug}", "this department has closed; add its successor")
+
 
 # Metadata for direct (non-GOV.UK-Search-API) sources. These don't go through
 # fetch_documents/the GOV.UK Search API — each has its own discovery function
@@ -1125,6 +1157,7 @@ def run(since: Optional[str], days: Optional[int]):
 
         counts = {"live": 0, "review": 0, "excluded": 0, "errors": 0}
 
+        check_departments()
         for slug in DEPARTMENTS:
             for doc in fetch_documents(slug, since_date):
                 doc["_dept_slug"] = slug

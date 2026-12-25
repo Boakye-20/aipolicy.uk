@@ -1,0 +1,24 @@
+url: https://www.ofcom.org.uk/internet-based-services/technology/artificial-intimacy-understanding-the-emergence-of-ai-companions-in-the-digital-age
+title: Artificial Intimacy: Understanding the emergence of AI companions in the digital age
+date: 2026-11-24
+type: Research
+
+AI companions are reshaping how people interact with AI- creating new opportunities for users to develop relationships or seek advice, emotional support, or entertainment. Many chatbots offer AI companionship, including general-purpose chatbots, chatbots explicitly designed as companions and chatbots created for mental health support.
+
+AI companionship refers to the activity of engaging with conversational AI systems in sustained, humanlike interactions that users may experience as emotionally meaningful.
+
+An increasing number of UK users are engaging with AI chatbots for companionship purposes. In this discussion paper, we set out an exploratory view of AI companionship, the types of chatbots where online users access AI companionship, and a four-part typology of AI companionship activities. This includes mental health and emotional support; developing relationships; seeking advice; and for fun, roleplay or escapism. Users may move between these activities over time or within a single interaction. This discussion paper also features the findings from two new Ofcom surveys which explore adults' and children’s use of, and attitudes towards, AI chatbots and companion apps.
+
+This paper also takes a closer look at the main technical components that underpin AI companion chatbots and enable them to generate responses that can feel conversational, personalised and humanlike. It also explores the perceived benefits and emerging risks of AI companionship and its effects on users, as well as the safeguards that developers of AI companions and others could put in place to protect users from harm. Where some AI companion services are already in scope of the Online Safety Act, this includes adopting some of the measures already set out in our Codes of Practice.
+
+AI companionship will remain a topic of ongoing interest and scrutiny for Ofcom. We will draw on the paper’s insights to inform the development of any future guidance that we produce that would apply to providers of in-scope AI companion services.
+
+Discussion papers are intended to shine a light on emerging issues and best practices. This discussion paper does not constitute formal guidance or an official policy position on AI services. It does not require providers of AI services to take any specific actions, nor does it take a view on whether a specific chatbot is a regulated user-to-user, search or pornographic service within the context of the Online Safety Act 2023.
+
+ Main documents
+
+Artificial Intimacy - discussion paper • PDF • 1.48 MB • 1 December 2026
+
+Adults' Usage of AI Chatbots & Companion Apps Survey • XLSX • 1.24 MB • 26 November 2026
+
+Children's Usage of AI Chatbots and Companion Apps Survey • XLSX • 2.71 MB • 24 November 2026

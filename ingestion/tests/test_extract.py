@@ -102,3 +102,21 @@ def test_blocked_source_is_recorded(monkeypatch):
 def test_duty_words_are_found():
     assert DUTY_RE.search("UK organisations must comply")
     assert not DUTY_RE.search("Schools can respond until February")
+
+
+def test_closed_department_is_reported(monkeypatch):
+    monkeypatch.setattr(e, "SOURCE_FAILURES", [])
+    slug = "cabinet-office"
+
+    class Reply:
+        def __init__(self, closed):
+            self.closed = closed
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"details": {"govuk_status": "closed" if self.closed else "live"}}
+    monkeypatch.setattr(e.requests, "get", lambda url, **k: Reply(url.endswith(slug)))
+    e.check_departments()
+    assert e.SOURCE_FAILURES == [f"GOV.UK organisation {slug}"]
