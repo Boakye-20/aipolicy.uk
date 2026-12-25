@@ -54,6 +54,7 @@ GOV.UK, ICO, FCA, Ofcom  ->  weekly job  ->  AI filter  ->  gpt-6-luna  ->  Post
    - GOV.UK: DSIT, DBT, Cabinet Office, Home Office, Treasury, DHSC, DfE, CMA and FCA,
      plus a separate sweep for their consultations.
    - The ICO: news pages and its own consultations (read from its sitemap).
+     Looks back 30 days, because the ICO site sometimes blocks the job for a week or two.
    - The FCA site (read directly from its sitemap).
    - Ofcom: documents added by hand as text files in `ingestion/ofcom/`, because its
      site blocks automated access. See `ingestion/ofcom/README.md` for the format.
