@@ -1,6 +1,7 @@
 // TypeScript types for UK AI Policy data
 
 export interface Policy {
+  id: string;
   dept: string;
   dept_group: string;
   title: string;
@@ -35,34 +36,7 @@ export interface Policy {
   // "Show your work" trust fields, produced by the strict extractor + quote gate.
   core_obligations: string[];
   source_quote: string | null;
+  closing_date: string | null;
   status: string;
 
-  // Optional fields for professional redesign
-  citation?: string;
-  regulator?: string;
-  consultationCloseDate?: string;
-  legislativeStage?: string;
-  sourceFamily?: string;
-  nationApplicability?: string;
-  impact?: 'High' | 'Medium' | 'Low';
-}
-
-export interface FilterOptions {
-  departments: string[];
-  policyTypes: string[];
-  priorityCategories: string[];
-  sectors: string[];
-  aiApplications: string[];
-  dateRange: {
-    start: Date | null;
-    end: Date | null;
-  };
-  minRelevanceScore: number;
-}
-
-export interface DashboardStats {
-  totalPolicies: number;
-  avgRelevanceScore: number;
-  highPriorityCount: number;
-  recentPoliciesCount: number;
 }

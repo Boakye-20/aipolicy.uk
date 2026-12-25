@@ -52,6 +52,9 @@ model Policy {
   core_obligations     String[]  @default([])
   source_quote         String?
 
+  // Consultations and calls for evidence: the day responses close.
+  closing_date         DateTime?
+
   // Pipeline control: 'live' = passed the quote gate and shown to users,
   // 'review' = obligations claimed without a verbatim quote, hidden until approved.
   status               String    @default("live")

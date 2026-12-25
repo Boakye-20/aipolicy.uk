@@ -3,18 +3,6 @@ const nextConfig = {
     reactStrictMode: true,
     productionBrowserSourceMaps: false,
 
-    // Webpack configuration for compatibility
-    webpack: (config, { isServer }) => {
-        if (!isServer) {
-            config.resolve.fallback = {
-                fs: false,
-                net: false,
-                tls: false
-            };
-        }
-        return config;
-    },
-
     // Security headers
     async headers() {
         return [

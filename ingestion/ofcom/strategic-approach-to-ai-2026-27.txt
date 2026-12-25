@@ -1,0 +1,205 @@
+url: https://www.ofcom.org.uk/siteassets/resources/documents/about-ofcom/annual-reports/ofcoms-strategic-approach-to-ai-2026-2027.pdf?v=418759
+title: Ofcom’s strategic approach to AI, 2026/27
+date: 2026-06-04
+type: Policy statement
+
+Ofcom’s strategic approach to AI, 2026/27
+
+ Enabling safe and secure AI adoption
+
+Welsh version available
+
+Published 4 June 2026
+For more information on this publication, please visit ofcom.org.uk.
+
+ Contents
+
+Section
+1. Introduction ........................................................................................................................ 3
+2. Applying our regulatory principles to AI ............................................................................ 5
+3. Our work to enable safe and secure AI adoption .............................................................. 7
+4. Ofcom’s approach to AI in practice .................................................................................. 13
+
+Annex
+
+A1. Our planned AI work ........................................................................................................ 17 A2. Use of agentic AI across Ofcom’s regulated sectors ........................................................ 21
+
+ 1. Introduction
+
+1.1 AI continues to transform our industries and our everyday lives. As its capabilities progress
+at an extraordinary pace, we are seeing new applications and opportunities for innovation within our sectors. These exciting developments, however, are also accompanied by new and evolving risks.
+
+1.2 Over the past year, we have seen AI adoption increase among consumers and our sectors.
+Ofcom’s research suggests that over half of adults (54%) report using AI tools such as ChatGPT, Copilot, or Gemini¹ – a rapid increase compared to the 31% of adults who said the same in 2024.² Meanwhile, our sectors are now routinely deploying generative AI (GenAI), from BBC Sounds’ trial use of AI for personalised streams of audio content³ to Google’s AI-generated search result overviews. Interest in emerging technologies such as agentic AI,⁴ is also growing, with our research identifying current and potential future use cases including autonomous content moderation, postal delivery route optimisation and telecommunications network maintenance. Further details can be found in Annex 2.
+
+1.3 As AI capabilities and adoption increase, so too does the creation and amplification of
+harms. The AI Security Institute's (AISI) evaluation of AI cyber capabilities found that models were capable of completing expert-level tasks (typically requiring 10+ years of experience) in 2025, up from apprentice-level (less than a year of experience) in 2023. With these advancements, cyberthreats may increase in scale and speed as models become better at exploiting vulnerabilities, as highlighted in AISI’s assessment of Claude Mythos. In online services, over one in five (22%) internet users now report encountering fake or deceptive images or videos online.⁵ Furthermore, we’re seeing increasing misuse of chatbots and the development of nudification apps to create non-consensual sexual deepfakes and deepfake fraud content.
+
+1.4 This document sets out our approach to AI in response to the Government’s request for
+regulators to demonstrate how they are supporting the UK’s growth agenda, as set out in the AI Opportunities Action Plan. It will explain how we apply our broadly technology-neutral, outcomes-based regulatory principles to AI and demonstrate our role in enabling safe and secure AI adoption.
+
+ Our Approach
+
+1.5 As the converged regulator for the communications services that consumers and
+businesses across the UK use and rely on each day, our mission is to make communications work for everyone. Our pro-innovation approach means we welcome AI adoption for its potential to deliver positive outcomes for our sectors, while remaining committed to safety, security and mitigating the risks that technology might create or
+
+1 Adults' Media Use and Attitudes 2026 Report
+2 Adults' Media Use and Attitudes 2025
+3 Media Nations 2025 - UK Report
+4 Agentic AI refers to artificial intelligence systems that take goal-directed actions autonomously – they plan, make decisions, and execute tasks without constant human input.
+
+5 Online Nations Report 2025
+
+3
+
+amplify. Where markets are unable to mitigate these risks, to the extent that we can, we will apply our existing powers to prevent harm.
+
+1.6 Against a rapidly shifting landscape, we have acted decisively to address emerging risks,
+support our sectors, and develop our knowledge and capabilities. We coordinated with AISI and the National Cyber Security Centre (NCSC) to update stakeholders on frontier AI’s cybersecurity implications after Anthropic’s preview of Claude Mythos caused widespread concern, and we were the first national regulator to launch a formal investigation into X’s Grok chatbot.
+
+1.7 In parallel, we are taking proactive steps to enable safe and secure AI adoption across the
+communications sector. In our Deepfake defences research, we set out technology-led mitigation techniques to help organisations safeguard against deepfakes, while demonstrating how AI itself can positively reduce harm created by nefarious actors. We are also directly engaging entrepreneurs, startups, and SMEs to gain a clearer view of where regulatory uncertainty might hinder AI adoption, so we can respond accordingly. Alongside this, our research on the impact of AI on telecoms customer experience will help us assess whether existing rules provide sufficient consumer protection to support safer AI adoption.
+
+1.8 We are additionally engaging with the UK Government to prepare for increased
+regulatory responsibilities relevant to AI. We will support the Government’s work to introduce secondary legislation relevant to grant Ofcom powers to protect users including by engaging with the Government to ensure the workability of provisions following the Crime and Policing Act and the Schools and Children’s Wellbeing Act. We are also preparing for new responsibilities regarding data centres – a critical part of AI infrastructure – as part of the Cyber Security and Resilience Bill, which is currently before Parliament. Finally, we will continue to use our powers under the Communications Act 2003 (as amended by the Telecommunications (Security) Act 2021 (TSA)) to address security and resilience risks arising from AI in telecoms networks.
+
+1.9 Alongside supporting businesses and consumers, we have been investing in our own
+internal AI capabilities and piloting responsible AI adoption across many elements of our work. We have strengthened our AI governance framework, improved the ways in which we train and upskill colleagues across the organisation and are experimenting with how AI might support our research and policymaking functions in ethical and accountable ways.
+
+1.10 The update to our Strategic Approach to AI that follows explains this work in more detail
+and is structured around four pillars:
+
+- ‘Applying our regulatory principles to AI’ goes into further detail about how we understand our relationship with AI given our status as a technology-neutral, converged regulator
+- ‘Our work to enable safe and secure AI adoption’ showcases our case studies to demonstrate where we are supporting AI innovation and managing AI risk across our sectors
+- ‘Our approach to AI in practice’ explains more about the research we have conducted, details how collaboration underpins everything we do, and sets out how we are approaching AI use internally
+- ‘Our planned work’, included as an annex, looks to the future and highlights our awareness of how our work in this area must continue to evolve.
+
+4
+
+ 2. Applying our regulatory principles to AI
+
+2.1 Achieving the best outcomes for citizens and consumers will always be central to our
+mission. We believe good regulation can foster innovation, encourage investment and support economic growth, as well as promote safety and protect consumers against harm. AI can also help us achieve our aims – from enhancing cybersecurity vulnerability testing to autonomously moderating content online – and is already reshaping how industry can manage risk.
+
+2.2 To that end, we apply our regulatory principles consistently to AI and other cutting-edge
+technologies, as follows:
+
+When we regulate
+
+- We operate with a bias against intervention, but with a willingness to intervene promptly and effectively where required. We want to create the best conditions to help our sectors take advantage of the opportunities AI has to offer, without imposing unnecessary burden or barriers. However, where AI-enabled harms arise, we will use our powers to take swift and targeted action to protect our citizens and consumers.
+
+- We intervene where there is a specific statutory duty to work towards a goal that markets alone cannot achieve. We take our responsibility to protect UK citizens and consumers with the utmost seriousness, especially the most vulnerable or those most likely to face AI-enabled harm. Where markets are unable to mitigate these risks, to the extent that we can, we will use our existing powers to prevent harm.
+
+How we regulate:
+
+- We always seek the least intrusive regulatory methods of achieving our objectives. Our regulation is broadly technology-neutral and outcomes-focused. This means we focus on regulating outcomes for consumers and citizens, not on whether particular technologies should or should not be used to deliver them. This empowers our regulated sectors to deploy AI without seeking our approval provided they are confident they can do so responsibly.
+
+- We strive to ensure that interventions are evidence-based, proportionate, consistent, accountable and transparent in both deliberation and outcome. Central to our approach is avoiding unnecessary and burdensome regulation on our sectors. Instead, we assess emerging AI-enabled risks on an ongoing basis, remaining mindful of context, the macroenvironment, and existing laws and legislation.
+
+- We regulate with a clearly articulated and publicly reviewed annual plan, with stated objectives. Regulatory uncertainty can be a barrier to adoption, so we seek to provide clarity about how regulation is being applied, helping our sectors to confidently innovate with AI. This paper, among other documents, helps provide this clarity.
+
+How we support regulation:
+
+- Ofcom will research markets constantly and will aim to remain at the forefront of technological understanding. Drawing on a robust evidence base helps us regulate AI
+
+5
+
+with agility and ensure our regulation is fit-for-purpose as technologies and markets evolve.
+
+- Ofcom will aim to consult widely with all relevant stakeholders and assess the impact of regulatory action before imposing regulation on a market. We engage external experts, including other regulators, to strengthen our understanding of AI and share best practices to inform our decision-making.
+
+6
+
+ 3. Our work to enable safe and secure AI adoption
+
+3.1 We have a role as an enabler to support AI innovation in our sectors. In our upcoming
+work – as we have done in the last 12 months – we will consider how we can further support AI innovation and adoption in our sectors.
+
+3.2 We have an important role to play in promoting consumer safety and building their trust
+in new technologies. AI has impacted consumer safety across our sectors, creating and enhancing a number of risks. These risks include exposure to harmful deepfakes which can cause significant distress to people, as well as enable more sophisticated fraud and scams and the spread of mis/disinformation. AI-generated content can also cause harm even when it is not used maliciously, as it can create unintentional inaccuracies which can reduce trust in content, especially news. AI can also lead to increased security risks as it allows cyberattacks to be crafted quickly and cheaply – this can then lead to data leaks or system outages, both of which can harm consumers. To help keep consumers safe from these risks, it’s important they have the right level of trust in AI – too much trust can make people more likely to believe harmful and misleading outputs, and not enough trust could make people reluctant to use certain services and feel isolated. We aim to mitigate the risks presented by AI through our policy and research work.
+
+3.3 We anticipate that AI adoption will advance at different speeds across and within our
+sectors. This means that some areas of the AI landscape are similar to last year, and we consequently have ongoing pieces of work to explore how we can enable the same benefits and protect citizens and consumers from the same harms that we have previously discussed.
+
+3.4 We have therefore decided to focus our update on specific examples of how we are
+enabling safe and secure AI adoption in each of our sectors. The rest of this section details these examples as case studies. A more comprehensive summary of our planned AI work for 2026/27 can be found in Annex 1.
+
+ Case studies on how we enable safe and secure AI adoption across our sectors
+
+ We’re strengthening the foundation for adoption…
+
+3.5 Creating the right foundation for AI adoption is crucial to help industry unlock the benefits
+of AI and support innovation. The following case studies detail how we are cleaning up our data to make it more useful for our stakeholders, and how we are directly engaging with innovators to provide regulatory clarity so they can safely and securely use AI:
+
+7
+
+Case study 1: Building a data lake for spectrum licence information and online safety data
+
+What we are doing
+
+Ofcom currently makes available a range of data through online portals and open data files. We are presently building a data lake⁶ to consolidate and store a wider range of data, structuring the underlying data sets to make them more accessible to industry and the public. This year we plan to make available several types of spectrum licence information, including Fixed Links, Business Radio, and Shared Access. We are also describing and cataloguing reusable online safety data sets that can be used for machine learning and agentic queries, to be stored within this data lake.
+
+The difference it will make
+
+Establishing and maintaining data context and quality is essential for successful AI model use which requires detailed modelling and labelling, and is often a complex and ongoing process. To build our data lake, we are cleaning up our existing data to make it more useful for AI. For instance, we have aligned internally on definitions of different types of data, using consistent terminology and clarifying data entries. Improving the quality of our data helps us to build on a solid foundation to make data more accessible and useable, and help enable AI adoption in our sectors.
+
+Case study 2: Innovation support
+
+What we are doing
+
+We have launched a programme of engagement with innovators across our remit to improve our support for UK innovation. We’ve engaged with over 60 entrepreneurs, startups, SMEs and industry stakeholders, many of whom leverage AI to enable the services they offer but also use AI tools to understand and navigate regulation.
+
+As part of our engagement, we’ve explored the experience of these companies innovating in the sectors we regulate, the challenges when engaging with our regulatory processes, and how Ofcom can provide further support for innovators.
+
+We will further build and strengthen our engagement with the innovation community and invest in select activities where we believe we can best support innovation.
+
+The difference it will make
+
+Stakeholders tell us that regulatory uncertainty is a barrier to AI adoption: our work aims to boost industry understanding of our regulatory approach, which can give innovators greater confidence around regulatory compliance – ultimately enhancing opportunities for new technologies while ensuring the safety of consumers. Alongside our fellow Digital Regulation Cooperation Forum (DRCF) members, we are considering a suite of options – including investigating GenAI solutions – as part of a wider effort to address regulatory barriers in the UK.
+
+ We’re understanding and mitigating online harms...
+
+3.6 Deepening our understanding of AI-powered tools is also important for Ofcom as the
+regulator for online safety as many of the services we regulate make use of AI features –
+
+6 A data lake is a central location that holds a large amount of data both in its raw (original) form, and in further layers of cleaned-up and processed forms.
+
+8
+
+ranging from age assurance technologies to GenAI chatbots. The following case studies explore our work to understand and mitigate the potential online harms these AI features could cause, to maintain user safety:
+
+Case study 3: Deepfake Defences
+
+What we are doing
+
+We have been investigating the causes and consequences of a rise in the number of harmful deepfakes online. We first published a discussion paper, Deepfake Defences, that examined the nature of deepfakes, setting out a typology covering those that are intended to demean, defraud and disinform. The paper set out a range of mitigation options that could be deployed at different points in the AI lifecycle, from AI developers applying output filters to their models, to search engine providers taking action to downrank websites hosting deepfakes. Our second discussion paper, The Attribution Toolkit, delved into the merits of so-called ‘attribution’ measures, including AI labels and metadata schemes. The paper includes the findings of our in-house technical experiment of common watermarking schemes, which revealed the extent to which watermarks could be removed from images.
+
+The difference it will make
+
+Deepfakes are a growing problem. Over 1 in 5 (22%) of internet users now report encountering fake or deceptive images or videos online.⁷ Our research findings enable Ofcom to develop more robust policy options for countering their spread. For example, drawing on these insights, we have been able to assess the merits of different techniques for preventing the creation of deepfake fraudulent adverts – something that has directly informed the development of our draft Fraudulent Advertising Code of Practice. This Code will be published as part of a wider online safety policy consultation in the summer.
+
+The discussion papers are also a source of intelligence for actors in the wider online safety community as they seek to tackle deepfakes. Our Deepfake Defences paper lists a dozen distinct and promising mitigation methods that are available to deploy today. Our Attribution Toolkit, meanwhile, identifies where some of these methods could be further improved (e.g. making watermarks more resistant to tampering). We hope that AI developers and safety technology firms bear our findings in mind as they continue to iterate their deepfake safeguards.
+
+Case study 4: Trust and AI chatbots
+
+What we are doing
+
+Recent Ofcom analysis on AI and media literacy has highlighted that users, companies and institutions often have a tendency to anthropomorphise AI chatbots – that is, to describe or treat these systems as though they have humanlike qualities.
+
+The ways in which language and presentation influence people’s trust in one another, trust in information, and trust in automation is under-researched yet fundamental to our understanding of GenAI and how it is used. Our ‘Trust and AI chatbots’ research, will help to build on this scarce research base, by focusing directly on how language shapes public use, understanding and
+trust in AI and what it means for media literacy.
+
+The difference it will make
+
+Little is currently known about how people perceive, talk about, and place trust in AI
+chatbots, and what this means for the media literacy skills they use when engaging with them.
+
+7 Online Nations Report 2025
+
+9
+
+By examining usage, attitudes, and the role of anthropomorphisation, we will gain insights that can support best practice in product design and improve understanding of where and how harms may develop.
+
+ We’re using our understanding of AI to inform our policy development…
+
+3.7 We have also been working across our sectors to understand the potential impacts,

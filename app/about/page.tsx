@@ -1,6 +1,10 @@
-'use client';
-
+import type { Metadata } from 'next';
 import { Github, Linkedin, ExternalLink, Shield, TrendingUp, Database, Search } from 'lucide-react';
+
+export const metadata: Metadata = {
+    title: 'About',
+    description: 'How the UK AI Policy Tracker collects, summarises and checks documents, and what it does not cover.',
+};
 
 export default function About() {
     return (
@@ -34,10 +38,10 @@ export default function About() {
                     This platform provides a centralised, searchable database of UK AI policies with:
                 </p>
                 <ul className="list-disc pl-5 mb-6 space-y-2 text-gray-700">
-                    <li>AI-related publications from GOV.UK departments, the ICO and the CMA, plus the FCA and Ofcom where available</li>
+                    <li>AI-related publications from UK government departments and regulators</li>
                     <li>Clear categorisation by policy type, department, and sector</li>
                     <li>Weekly updates, with open consultations marked closed once their deadline passes</li>
-                    <li>Short summaries, with any obligations backed by a verbatim quote from the source</li>
+                    <li>Short summaries written by AI, each linked to its official source</li>
                 </ul>
                 <div className="bg-white p-4 rounded-lg border border-blue-100">
                     <h3 className="font-semibold text-gray-800 mb-2">Key Features:</h3>
@@ -46,7 +50,7 @@ export default function About() {
                             <Search className="w-5 h-5 text-blue-600 mt-0.5 mr-2 flex-shrink-0" />
                             <div>
                                 <h4 className="font-medium text-gray-900">Policy Explorer</h4>
-                                <p className="text-sm text-gray-600">Search and filter through all UK AI policies</p>
+                                <p className="text-sm text-gray-600">Search and filter every document tracked, and share the view</p>
                             </div>
                         </div>
                         <div className="flex items-start">
@@ -60,14 +64,14 @@ export default function About() {
                             <Shield className="w-5 h-5 text-blue-600 mt-0.5 mr-2 flex-shrink-0" />
                             <div>
                                 <h4 className="font-medium text-gray-900">Regulatory Watch</h4>
-                                <p className="text-sm text-gray-600">Stay updated on compliance requirements</p>
+                                <p className="text-sm text-gray-600">Key AI laws and their status, plus consultations and regulator guidance</p>
                             </div>
                         </div>
                         <div className="flex items-start">
                             <Database className="w-5 h-5 text-blue-600 mt-0.5 mr-2 flex-shrink-0" />
                             <div>
                                 <h4 className="font-medium text-gray-900">Review Gate</h4>
-                                <p className="text-sm text-gray-600">Unverified claims are held back until a human checks them</p>
+                                <p className="text-sm text-gray-600">Obligations without a matching quote in the source are held back</p>
                             </div>
                         </div>
                     </div>
@@ -89,10 +93,10 @@ export default function About() {
                                 Every Monday at 06:00 UTC an automated job collects documents published since its last run. Only documents that genuinely mention AI are kept. Sources:
                             </p>
                             <ul className="list-disc pl-5 space-y-1 text-gray-700">
-                                <li>GOV.UK: DSIT, DBT, Cabinet Office, Home Office, Treasury, DHSC, DfE, CMA and FCA publications, plus their consultations</li>
-                                <li>Information Commissioner's Office (ICO): news and consultations</li>
+                                <li>GOV.UK: DBIST and DCMS (and DSIT and DBT, which they replaced in July 2026), Cabinet Office, No 10, Home Office, Treasury, DHSC, DfE, CMA, FCA, MHRA, IPO and Ofqual, plus their consultations</li>
+                                <li>Information Commissioner's Office (ICO): news and consultations. Its site sometimes blocks the job for weeks, so ICO items can be late</li>
                                 <li>Financial Conduct Authority (FCA): read from its own site</li>
-                                <li>Ofcom: added by hand because its site blocks automated access, so coverage is partial</li>
+                                <li>Ofcom: a few key documents added by hand, because its site blocks automated access. This is not full coverage</li>
                             </ul>
                         </div>
                     </div>
@@ -116,7 +120,7 @@ export default function About() {
                         <div>
                             <h3 className="text-lg font-semibold text-gray-900 mb-2">Review & Publication</h3>
                             <p className="text-gray-700">
-                                Summaries whose obligations cannot be backed by a quote are hidden until a human reads them, and documents that are not really about AI are excluded. The Regulations page also carries a hand-written "Law in force" list of statutes, which is updated manually. Pages refresh from the database at most once an hour, so new items appear after the next Monday run.
+                                If the model lists obligations but its quote does not appear in the source text, the document is hidden until a human reads it, and documents that are not really about AI are excluded. The Regulations page also carries a hand-written "Key AI legislation" list, checked against legislation.gov.uk and updated manually. Pages refresh from the database at most once an hour, so new items appear after the next Monday run.
                             </p>
                         </div>
                     </div>

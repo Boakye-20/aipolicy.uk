@@ -4,10 +4,13 @@ import { Policy } from '@/types/policy';
 import {
     LineChart, Line, BarChart, Bar, AreaChart, Area,
     XAxis, YAxis, CartesianGrid, Tooltip, Legend,
-    ResponsiveContainer, Cell, PieChart, Pie, Sector
+    ResponsiveContainer, Cell, PieChart, Pie
 } from 'recharts';
 import { TrendingUp, Shield, BarChart2, PieChart as PieChartIcon, Activity } from 'lucide-react';
 import { documentTypeCategory } from '@/components/Badges';
+import Chart from '@/components/Chart';
+import { deptLabel } from '@/lib/departments';
+import { isRegulatoryDocument } from '@/lib/regulatory';
 
 interface AnalyticsContentProps {
     initialPolicies: Policy[];
@@ -25,43 +28,8 @@ const COLORS = {
     dark: '#1f2937'
 };
 
-const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-        return (
-            <div className="bg-white p-4 border border-slate-200 rounded-lg shadow-lg">
-                <p className="font-semibold text-slate-900">{label}</p>
-                {payload.map((entry: any, index: number) => (
-                    <p key={`tooltip-${index}`} style={{ color: entry.color }}>
-                        {entry.name}: {entry.value}
-                    </p>
-                ))}
-            </div>
-        );
-    }
-    return null;
-};
-
 const formatYAxis = (tick: number) => {
     return tick === Math.floor(tick) ? tick.toString() : '';
-};
-
-const renderActiveShape = (props: any) => {
-    const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill, payload, percent, value } = props;
-    return (
-        <g>
-            <text x={cx} y={cy} dy={-20} textAnchor="middle" fill="#374151" style={{ fontWeight: 'bold' }}>
-                {payload.name}
-            </text>
-            <text x={cx} y={cy} dy={0} textAnchor="middle" fill="#374151">
-                {value} policies
-            </text>
-            <text x={cx} y={cy} dy={20} textAnchor="middle" fill="#374151">
-                {`${(percent * 100).toFixed(1)}%`}
-            </text>
-            <Sector cx={cx} cy={cy} innerRadius={innerRadius} outerRadius={outerRadius} startAngle={startAngle} endAngle={endAngle} fill={fill} />
-            <Sector cx={cx} cy={cy} startAngle={startAngle} endAngle={endAngle} innerRadius={outerRadius + 6} outerRadius={outerRadius + 10} fill={fill} />
-        </g>
-    );
 };
 
 const renderColorfulLegendText = (value: string) => {
@@ -98,7 +66,7 @@ export default function AnalyticsContent({ initialPolicies }: AnalyticsContentPr
             if (!policy.year_month) return acc;
             const [year, month] = policy.year_month.split('-');
             const date = new Date(parseInt(year), parseInt(month) - 1);
-            const formattedDate = date.toLocaleDateString('en-US', { year: 'numeric', month: 'short' });
+            const formattedDate = date.toLocaleDateString('en-GB', { year: 'numeric', month: 'short' });
             if (!acc[formattedDate]) {
                 acc[formattedDate] = { period: formattedDate, date, total: 0, regulations: 0, research: 0, strategic: 0, guidance: 0 };
             }
@@ -123,7 +91,7 @@ export default function AnalyticsContent({ initialPolicies }: AnalyticsContentPr
         }, {} as Record<string, number>);
 
         const nameMap: Record<string, string> = {
-            'Regulation & Compliance': 'Regulation',
+            'Regulation & Compliance': 'Compliance',
             'Strategy & Frameworks': 'Strategy',
             'Research & Analysis': 'Research',
             'Implementation Guidance': 'Guidance',
@@ -160,7 +128,7 @@ export default function AnalyticsContent({ initialPolicies }: AnalyticsContentPr
 
         return last12Months.map(month => {
             const periodData: any = {
-                period: new Date(month + '-01').toLocaleDateString('en-US', { year: 'numeric', month: 'short' })
+                period: new Date(month + '-01').toLocaleDateString('en-GB', { year: 'numeric', month: 'short' })
             };
             topDepts.forEach(dept => {
                 periodData[dept] = policies.filter(p => p.year_month === month && p.dept === dept).length;
@@ -191,7 +159,7 @@ export default function AnalyticsContent({ initialPolicies }: AnalyticsContentPr
     };
 
     const getRegulationsBySector = () => {
-        const regulations = policies.filter(p => p.policy_type === 'Regulation & Compliance');
+        const regulations = policies.filter(isRegulatoryDocument);
         const sectorData = regulations.reduce((acc, policy) => {
             const sector = policy.sector_focus || 'Other';
             acc[sector] = (acc[sector] || 0) + 1;
@@ -247,14 +215,14 @@ export default function AnalyticsContent({ initialPolicies }: AnalyticsContentPr
     const regulationsBySector = getRegulationsBySector();
     const documentTypeBreakdown = getDocumentTypeBreakdown();
     const trend = calculateTrend();
-    const regulationsCount = policies.filter(p => p.policy_type === 'Regulation & Compliance').length;
+    const regulationsCount = policies.filter(isRegulatoryDocument).length;
     const regulationsPercent = ((regulationsCount / policies.length) * 100).toFixed(1);
 
     return (
         <div className="max-w-container mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div className="mb-8">
                 <h1 className="text-3xl font-bold tracking-tight text-slate-900">Analytics &amp; insights</h1>
-                <p className="mt-1 text-sm text-slate-600">Comprehensive analysis of AI policy trends and metrics.</p>
+                <p className="mt-1 text-sm text-slate-600">Publishing trends across every document tracked.</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
@@ -286,11 +254,11 @@ export default function AnalyticsContent({ initialPolicies }: AnalyticsContentPr
                         <div>
                             <div className="flex items-center text-slate-600 mb-2">
                                 <Shield className="w-5 h-5 mr-2" />
-                                <span className="text-sm font-medium">Regulatory Activity</span>
+                                <span className="text-sm font-medium">Regulatory documents</span>
                             </div>
                             <p className="text-2xl font-bold text-slate-900">{regulationsCount}</p>
                             <p className="text-sm text-slate-500 mt-1">
-                                {regulationsPercent}% of all policies · {policies.filter(p => p.policy_type === 'Regulation & Compliance' && new Date(p.published_date) >= new Date(new Date().setMonth(new Date().getMonth() - 6))).length} in last 6 months
+                                {regulationsPercent}% of all documents · {policies.filter(p => isRegulatoryDocument(p) && new Date(p.published_date) >= new Date(new Date().setMonth(new Date().getMonth() - 6))).length} in last 6 months
                             </p>
                         </div>
                         <div className="p-3 rounded-lg bg-red-50 text-red-600">
@@ -326,11 +294,11 @@ export default function AnalyticsContent({ initialPolicies }: AnalyticsContentPr
             <div className="bg-white rounded-xl shadow-sm p-6 mb-8 border border-slate-200">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
                     <div>
-                        <h3 className="text-lg font-semibold text-slate-900">Publications Over Time</h3>
+                        <h2 className="text-lg font-semibold text-slate-900">Publications Over Time</h2>
                         <p className="text-sm text-slate-500">Number of policies published by type (last 18 months)</p>
                     </div>
                     <div className="mt-2 sm:mt-0 flex space-x-2">
-                        {[['bg-red-500', 'Regulations'], ['bg-blue-500', 'Strategic'], ['bg-green-500', 'Research'], ['bg-cyan-500', 'Guidance']].map(([color, label]) => (
+                        {[['bg-red-500', 'Compliance'], ['bg-blue-500', 'Strategic'], ['bg-green-500', 'Research'], ['bg-cyan-500', 'Guidance']].map(([color, label]) => (
                             <div key={label} className="flex items-center">
                                 <div className={`w-3 h-3 rounded-full ${color} mr-1`}></div>
                                 <span className="text-xs text-slate-600">{label}</span>
@@ -339,7 +307,7 @@ export default function AnalyticsContent({ initialPolicies }: AnalyticsContentPr
                     </div>
                 </div>
                 <div className="h-[400px]">
-                    <ResponsiveContainer width="100%" height="100%">
+                    <Chart title="Documents published by month" data={timelineData.map((d: any) => [d.period, d.total])}><ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={timelineData} margin={{ top: 10, right: 30, left: 0, bottom: 30 }}>
                             <defs>
                                 {[['colorRegulations', '#ef4444'], ['colorStrategic', '#3b82f6'], ['colorResearch', '#10b981'], ['colorGuidance', '#06b6d4']].map(([id, color]) => (
@@ -353,12 +321,12 @@ export default function AnalyticsContent({ initialPolicies }: AnalyticsContentPr
                             <XAxis dataKey="period" tick={{ fill: '#6b7280', fontSize: 12 }} tickLine={false} axisLine={{ stroke: '#e5e7eb' }} tickMargin={10} interval="preserveStartEnd" />
                             <YAxis tick={{ fill: '#6b7280', fontSize: 12 }} tickLine={false} axisLine={false} tickFormatter={formatYAxis} width={30} />
                             <Tooltip content={renderCustomTooltip} cursor={{ stroke: '#d1d5db', strokeWidth: 1, strokeDasharray: '3 3' }} />
-                            <Area type="monotone" dataKey="regulations" name="Regulations" stackId="1" stroke="#ef4444" fillOpacity={1} fill="url(#colorRegulations)" strokeWidth={2} activeDot={{ r: 6, strokeWidth: 2 }} />
+                            <Area type="monotone" dataKey="regulations" name="Compliance" stackId="1" stroke="#ef4444" fillOpacity={1} fill="url(#colorRegulations)" strokeWidth={2} activeDot={{ r: 6, strokeWidth: 2 }} />
                             <Area type="monotone" dataKey="strategic" name="Strategic" stackId="1" stroke="#3b82f6" fillOpacity={1} fill="url(#colorStrategic)" strokeWidth={2} activeDot={{ r: 6, strokeWidth: 2 }} />
                             <Area type="monotone" dataKey="research" name="Research" stackId="1" stroke="#10b981" fillOpacity={1} fill="url(#colorResearch)" strokeWidth={2} activeDot={{ r: 6, strokeWidth: 2 }} />
                             <Area type="monotone" dataKey="guidance" name="Guidance" stackId="1" stroke="#06b6d4" fillOpacity={1} fill="url(#colorGuidance)" strokeWidth={2} activeDot={{ r: 6, strokeWidth: 2 }} />
                         </AreaChart>
-                    </ResponsiveContainer>
+                    </ResponsiveContainer></Chart>
                 </div>
                 <div className="text-xs text-slate-500 text-right mt-2">Hover over the chart for detailed information</div>
             </div>
@@ -366,13 +334,13 @@ export default function AnalyticsContent({ initialPolicies }: AnalyticsContentPr
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
                 <div className="bg-white rounded-xl shadow-sm p-6 border border-slate-200">
                     <div className="mb-6">
-                        <h3 className="text-lg font-semibold text-slate-900">Policy Type Distribution</h3>
+                        <h2 className="text-lg font-semibold text-slate-900">Policy Type Distribution</h2>
                         <p className="text-sm text-slate-500">Breakdown of policies by their primary type</p>
                     </div>
                     <div className="h-[300px]">
-                        <ResponsiveContainer width="100%" height="100%">
+                        <Chart title="Documents by policy type" data={policyTypeBreakdown.map(d => [d.name, d.value])}><ResponsiveContainer width="100%" height="100%">
                             <PieChart>
-                                <Pie data={policyTypeBreakdown} cx="50%" cy="50%" labelLine={false} outerRadius={80} fill="#8884d8" dataKey="value" nameKey="name" label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}>
+                                <Pie rootTabIndex={-1} data={policyTypeBreakdown} cx="50%" cy="50%" labelLine={false} outerRadius={80} fill="#8884d8" dataKey="value" nameKey="name" label={({ percent }) => `${(percent * 100).toFixed(0)}%`}>
                                     {policyTypeBreakdown.map((entry, index) => (
                                         <Cell key={`cell-${index}`} fill={entry.color} />
                                     ))}
@@ -380,21 +348,21 @@ export default function AnalyticsContent({ initialPolicies }: AnalyticsContentPr
                                 <Tooltip content={renderCustomTooltip} formatter={(value: number, name: string, props: any) => [value, props.payload.originalName || name]} />
                                 <Legend layout="vertical" align="right" verticalAlign="middle" formatter={renderColorfulLegendText} />
                             </PieChart>
-                        </ResponsiveContainer>
+                        </ResponsiveContainer></Chart>
                     </div>
                 </div>
 
                 <div className="bg-white rounded-xl shadow-sm p-6 border border-slate-200">
                     <div className="mb-6">
-                        <h3 className="text-lg font-semibold text-slate-900">Top Sectors by Policy Count</h3>
+                        <h2 className="text-lg font-semibold text-slate-900">Top Sectors by Policy Count</h2>
                         <p className="text-sm text-slate-500">Most active sectors in AI policy development</p>
                     </div>
                     <div className="h-[300px]">
-                        <ResponsiveContainer width="100%" height="100%">
+                        <Chart title="Documents by sector" data={sectorTrends.map(d => [d.fullName, d.count])}><ResponsiveContainer width="100%" height="100%">
                             <BarChart data={sectorTrends} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
                                 <CartesianGrid horizontal={true} vertical={false} strokeDasharray="3 3" stroke="#e5e7eb" />
                                 <XAxis type="number" tick={{ fill: '#6b7280', fontSize: 12 }} tickLine={false} axisLine={false} />
-                                <YAxis dataKey="sector" type="category" width={120} tick={{ fill: '#6b7280', fontSize: 12 }} tickLine={false} axisLine={false} />
+                                <YAxis dataKey="sector" type="category" width={120} interval={0} tick={{ fill: '#6b7280', fontSize: 12 }} tickLine={false} axisLine={false} />
                                 <Tooltip content={({ active, payload }: any) => {
                                     if (active && payload && payload.length) {
                                         const data = payload[0].payload;
@@ -414,7 +382,7 @@ export default function AnalyticsContent({ initialPolicies }: AnalyticsContentPr
                                     ))}
                                 </Bar>
                             </BarChart>
-                        </ResponsiveContainer>
+                        </ResponsiveContainer></Chart>
                     </div>
                 </div>
             </div>
@@ -422,11 +390,11 @@ export default function AnalyticsContent({ initialPolicies }: AnalyticsContentPr
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
                 <div className="bg-white rounded-xl shadow-sm p-6 border border-slate-200">
                     <div className="mb-6">
-                        <h3 className="text-lg font-semibold text-slate-900">Department Activity</h3>
+                        <h2 className="text-lg font-semibold text-slate-900">Department Activity</h2>
                         <p className="text-sm text-slate-500">Policies published by top departments (last 12 months)</p>
                     </div>
                     <div className="h-[350px]">
-                        <ResponsiveContainer width="100%" height="100%">
+                        <Chart title="Documents by the most active departments, last 12 months" data={Object.keys(departmentActivity[0]).filter(k => k !== 'period').map(k => [deptLabel(k), departmentActivity.reduce((n, m) => n + m[k], 0)])}><ResponsiveContainer width="100%" height="100%">
                             <LineChart data={departmentActivity} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
                                 <XAxis dataKey="period" tick={{ fill: '#6b7280', fontSize: 12 }} tickLine={false} axisLine={{ stroke: '#e5e7eb' }} tickMargin={10} />
@@ -434,63 +402,63 @@ export default function AnalyticsContent({ initialPolicies }: AnalyticsContentPr
                                 <Tooltip content={renderCustomTooltip} cursor={{ stroke: '#d1d5db', strokeWidth: 1, strokeDasharray: '3 3' }} />
                                 <Legend layout="horizontal" verticalAlign="top" align="center" height={40} formatter={renderColorfulLegendText} />
                                 {departmentActivity.length > 0 && Object.keys(departmentActivity[0]).filter(key => key !== 'period').map((dept, index) => (
-                                    <Line key={dept} type="monotone" dataKey={dept} stroke={`hsl(${index * 60}, 70%, 50%)`} strokeWidth={2} dot={{ r: 2 }} activeDot={{ r: 5, strokeWidth: 0 }} name={dept} />
+                                    <Line key={dept} type="monotone" dataKey={dept} stroke={`hsl(${index * 60}, 70%, 50%)`} strokeWidth={2} dot={{ r: 2 }} activeDot={{ r: 5, strokeWidth: 0 }} name={deptLabel(dept)} />
                                 ))}
                             </LineChart>
-                        </ResponsiveContainer>
+                        </ResponsiveContainer></Chart>
                     </div>
                 </div>
 
                 <div className="bg-white rounded-xl shadow-sm p-6 border border-slate-200">
                     <div className="mb-6">
-                        <h3 className="text-lg font-semibold text-slate-900">Regulations by Sector</h3>
-                        <p className="text-sm text-slate-500">Sectors with the most regulatory activity</p>
+                        <h2 className="text-lg font-semibold text-slate-900">Regulatory documents by sector</h2>
+                        <p className="text-sm text-slate-500">Rules, consultations and regulator guidance</p>
                     </div>
                     <div className="h-[350px]">
-                        <ResponsiveContainer width="100%" height="100%">
+                        <Chart title="Regulatory documents by sector" data={regulationsBySector.map(d => [d.fullName, d.count])}><ResponsiveContainer width="100%" height="100%">
                             <BarChart data={regulationsBySector} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
                                 <CartesianGrid horizontal={true} vertical={false} strokeDasharray="3 3" stroke="#e5e7eb" />
                                 <XAxis type="number" tick={{ fill: '#6b7280', fontSize: 12 }} tickLine={false} axisLine={false} />
-                                <YAxis dataKey="sector" type="category" width={120} tick={{ fill: '#6b7280', fontSize: 12 }} tickLine={false} axisLine={false} />
+                                <YAxis dataKey="sector" type="category" width={120} interval={0} tick={{ fill: '#6b7280', fontSize: 12 }} tickLine={false} axisLine={false} />
                                 <Tooltip content={({ active, payload }: any) => {
                                     if (active && payload && payload.length) {
                                         const data = payload[0].payload;
                                         return (
                                             <div className="bg-white p-3 border border-slate-200 rounded-lg shadow-lg">
                                                 <p className="font-semibold">{data.fullName || data.sector}</p>
-                                                <p className="text-sm">{payload[0].value} regulations</p>
-                                                <p className="text-xs text-slate-500">{((data.count / regulationsCount) * 100).toFixed(1)}% of all regulations</p>
+                                                <p className="text-sm">{payload[0].value} documents</p>
+                                                <p className="text-xs text-slate-500">{((data.count / regulationsCount) * 100).toFixed(1)}% of all regulatory documents</p>
                                             </div>
                                         );
                                     }
                                     return null;
                                 }} />
-                                <Bar dataKey="count" name="Regulations" radius={[0, 4, 4, 0]} fill="#ef4444">
+                                <Bar dataKey="count" name="Regulatory documents" radius={[0, 4, 4, 0]} fill="#ef4444">
                                     {regulationsBySector.map((_, index) => (
                                         <Cell key={`cell-${index}`} fill={`rgba(239, 68, 68, ${0.6 + (index * 0.08)})`} />
                                     ))}
                                 </Bar>
                             </BarChart>
-                        </ResponsiveContainer>
+                        </ResponsiveContainer></Chart>
                     </div>
                 </div>
             </div>
 
             <div className="bg-white rounded-xl shadow-sm p-6 mb-8 border border-slate-200">
                 <div className="mb-6">
-                    <h3 className="text-lg font-semibold text-slate-900">Document Types</h3>
-                    <p className="text-sm text-slate-500">What kinds of documents make up the record (from GOV.UK metadata)</p>
+                    <h2 className="text-lg font-semibold text-slate-900">Document Types</h2>
+                    <p className="text-sm text-slate-500">What kinds of documents make up the record (as labelled by the source)</p>
                 </div>
                 <div className="h-[380px]">
-                    <ResponsiveContainer width="100%" height="100%">
+                    <Chart title="Document types" data={documentTypeBreakdown.map(d => [d.name, d.value])}><ResponsiveContainer width="100%" height="100%">
                         <BarChart data={documentTypeBreakdown} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
                             <CartesianGrid horizontal={true} vertical={false} strokeDasharray="3 3" stroke="#e5e7eb" />
                             <XAxis type="number" tick={{ fill: '#6b7280', fontSize: 12 }} tickLine={false} axisLine={false} />
-                            <YAxis dataKey="name" type="category" width={160} tick={{ fill: '#6b7280', fontSize: 12 }} tickLine={false} axisLine={false} />
+                            <YAxis dataKey="name" type="category" width={160} interval={0} tick={{ fill: '#6b7280', fontSize: 12 }} tickLine={false} axisLine={false} />
                             <Tooltip content={renderCustomTooltip} cursor={{ fill: '#f8fafc' }} />
                             <Bar dataKey="value" name="Documents" fill="#334155" radius={[0, 4, 4, 0]} />
                         </BarChart>
-                    </ResponsiveContainer>
+                    </ResponsiveContainer></Chart>
                 </div>
             </div>
 
@@ -501,7 +469,7 @@ export default function AnalyticsContent({ initialPolicies }: AnalyticsContentPr
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                     </div>
-                    <h3 className="text-lg font-semibold text-slate-900">Key Insights</h3>
+                    <h2 className="text-lg font-semibold text-slate-900">Key Insights</h2>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -514,7 +482,7 @@ export default function AnalyticsContent({ initialPolicies }: AnalyticsContentPr
                         {
                             color: 'bg-red-500',
                             title: 'Regulatory Focus',
-                            text: `${regulationsCount} regulatory documents account for ${regulationsPercent}% of all policies in the database.`
+                            text: `${regulationsCount} regulatory documents account for ${regulationsPercent}% of all documents tracked.`
                         },
                         {
                             color: 'bg-green-500',

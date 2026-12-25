@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-    title: 'Privacy Policy | UK AI Policy Tracker',
+    title: 'Privacy policy',
     description: 'How the UK AI Policy Tracker handles data and privacy.',
 };
 
