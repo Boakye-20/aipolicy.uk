@@ -417,6 +417,10 @@ def fetch_body_text(url: str) -> Optional[str]:
 # fetched directly from its own URL — no guessed API, no guessed feed.
 # ----------------------------------------------------------------------------
 ICO_SITEMAP = "https://ico.org.uk/sitemap.xml"
+# ico.org.uk intermittently refuses automated requests (403) for a week or two at
+# a time, so always look back at least this far to pick up what those runs missed.
+# Cheap: the URL dedup skips anything already stored before the LLM is called.
+ICO_LOOKBACK_DAYS = 30
 _ICO_UA = {"User-Agent": "Mozilla/5.0 (compatible; aipolicy.uk-etl/1.0)"}
 
 
@@ -1075,9 +1079,10 @@ def run(since: Optional[str], days: Optional[int]):
                 _process_doc(holder, doc, seen, counts)
 
         # Direct sources (no/minimal GOV.UK Search API coverage).
-        for doc in fetch_ico_documents(since_date):
+        ico_since = min(since_date, (date.today() - timedelta(days=ICO_LOOKBACK_DAYS)).isoformat())
+        for doc in fetch_ico_documents(ico_since):
             _process_doc(holder, doc, seen, counts)
-        for doc in fetch_ico_consultations(since_date):
+        for doc in fetch_ico_consultations(ico_since):
             _process_doc(holder, doc, seen, counts)
         for doc in fetch_fca_documents(since_date):
             _process_doc(holder, doc, seen, counts)
