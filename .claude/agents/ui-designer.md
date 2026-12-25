@@ -19,7 +19,7 @@ sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur-md h-16
 ```
 - Brand: blue-600 square icon + bold site name left
 - Nav: horizontal pill links, active = `bg-slate-100 text-slate-900`
-- Right: "Feed live" emerald pill + "Compliance Tool" dark CTA
+- Right: "Updated weekly" slate pill
 
 **Hero style** (regulations.ai-inspired):
 ```

@@ -3,7 +3,6 @@ import { documentTypeCategory, documentTypeLabel } from '@/components/Badges';
 import { withCurrentStatus } from '@/lib/status';
 import { isRegulatoryDocument } from '@/lib/regulatory';
 import { parseTopics } from '@/lib/topics';
-import { inferFramework } from '@/lib/updates';
 
 const doc = (over = {}) => ({ format: 'guidance', policy_type: 'Implementation Guidance', title: 'A document', dept: 'DfE', url: 'https://x', ...over });
 
@@ -47,16 +46,5 @@ describe('topics', () => {
     it('merges spellings and drops departments and filler', () => {
         expect(parseTopics('Cybersecurity, cyber security, CMA, AI, Fraud')).toEqual(['cyber security', 'fraud']);
         expect(parseTopics(null)).toEqual([]);
-    });
-});
-
-describe('updates feed', () => {
-    it('only claims a framework the document gives evidence for', () => {
-        expect(inferFramework('ICO', 'News', null, null)).toBe('UK ICO');
-        expect(inferFramework('DfE', 'x', null, 'data privacy, schools')).toBe('UK DPA/GDPR');
-        expect(inferFramework('DBIST', 'Partial application of the EU AI Act in Northern Ireland', null, null)).toBe('EU AI Act');
-        expect(inferFramework('DBIST', 'Funding for chips', 'investment', 'semiconductors')).toBeNull();
-        // "advisory" and "supervisor" contain "iso".
-        expect(inferFramework('DBIST', 'x', 'advisory panel', 'supervisory')).toBeNull();
     });
 });
