@@ -37,6 +37,8 @@ describe('regulatory documents', () => {
     it('leaves out news about rules, ordinary guidance and off-topic consultations', () => {
         expect(isRegulatoryDocument(doc({ policy_type: 'Regulation & Compliance', format: 'press_release' }))).toBe(false);
         expect(isRegulatoryDocument(doc())).toBe(false);
+        // An application form for a regulator's sandbox, filed as guidance.
+        expect(isRegulatoryDocument(doc({ dept: 'MHRA', policy_type: 'Strategy & Frameworks' }))).toBe(false);
         expect(isRegulatoryDocument(doc({ format: 'open_consultation', title: 'T Levels' }))).toBe(false);
     });
 });

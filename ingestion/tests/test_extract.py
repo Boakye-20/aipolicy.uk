@@ -13,6 +13,27 @@ import extract as e  # noqa: E402
 from rewrite_summaries import DUTY_RE  # noqa: E402
 
 
+def test_fca_page_is_read_from_its_meta_tags(monkeypatch):
+    page = ('<meta property="og:title" content="AI &amp; finance" />'
+            '<meta property="funnelback:type" content="Good and poor practice,Publications" />'
+            '<meta property="funnelback:published-date" content="2026/10/19" />'
+            '<main><script>junk()</script>' + "Firms should test AI. " * 20 + '</main>')
+    monkeypatch.setattr(e.requests, "get", lambda *a, **k: SimpleNamespace(
+        text=page, raise_for_status=lambda: None))
+    d = e._fetch_fca_article("https://www.fca.org.uk/x")
+    assert (d["title"], d["format"], d["public_timestamp"]) == (
+        "AI & finance", "Good and poor practice", "2026-10-19")
+    assert "junk" not in d["_body_cache"]
+
+
+def test_fca_sitemap_change_raises_the_alarm(monkeypatch):
+    monkeypatch.setattr(e, "SOURCE_FAILURES", [])
+    monkeypatch.setattr(e.requests, "get", lambda *a, **k: SimpleNamespace(
+        text="<sitemapindex></sitemapindex>", raise_for_status=lambda: None))
+    assert e.fetch_fca_documents("2026-01-01") == []
+    assert e.SOURCE_FAILURES == ["FCA sitemap"]
+
+
 def test_body_needs_repeated_ai_mentions():
     assert e.is_ai_relevant_doc("Using AI in social care", None)
     assert e.body_is_ai_relevant("AI developers, generative AI and foundation models")

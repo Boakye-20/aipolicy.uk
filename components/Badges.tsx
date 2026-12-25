@@ -65,6 +65,10 @@ export function documentTypeLabel(raw?: string | null): { label: string; open: b
         impact_assessment: 'Impact assessment',
         press_release: 'Press release',
         press_releases: 'Press release',
+        good_and_poor_practice: 'Good and poor practice',
+        'multi-firm_reviews': 'Multi-firm review',
+        fca_research: 'FCA research',
+        feedback_statements: 'Feedback statement',
         news_story: 'News',
         news_stories: 'News',
         news_article: 'News',
@@ -165,9 +169,9 @@ export function documentTypeCategory(raw?: string | null): string {
 
     if (f === 'open_consultation' || f === 'call_for_evidence' || f === 'open_call_for_evidence') return 'Open consultation';
     if (f.includes('consultation') || f.includes('call_for_evidence')) return 'Closed consultation';
-    if (f === 'policy_paper' || f === 'policy_statement' || f === 'international_treaty') return 'Policy paper';
-    if (['guidance', 'finalised_guidance', 'detailed_guide', 'guide', 'statutory_guidance', 'standard', 'ai_assurance_portfolio_technique'].includes(f)) return 'Guidance';
-    if (['research', 'drcf_digital_markets_research', 'independent_report', 'national_statistics', 'official_statistics', 'impact_assessment', 'corporate_report', 'case_study'].includes(f)) return 'Research & reports';
+    if (f === 'policy_paper' || f === 'policy_statement' || f === 'policy_statements' || f === 'feedback_statements' || f === 'international_treaty') return 'Policy paper';
+    if (['guidance', 'finalised_guidance', 'detailed_guide', 'guide', 'statutory_guidance', 'standard', 'ai_assurance_portfolio_technique', 'good_and_poor_practice'].includes(f)) return 'Guidance';
+    if (['research', 'drcf_digital_markets_research', 'independent_report', 'national_statistics', 'official_statistics', 'impact_assessment', 'corporate_report', 'case_study', 'fca_research', 'multi-firm_reviews'].includes(f)) return 'Research & reports';
     if (['press_release', 'press_releases', 'news', 'news_story', 'news_stories', 'news_article', 'blog'].includes(f)) return 'News & press releases';
     if (['speech', 'speeches', 'oral_statement', 'written_statement', 'statement', 'statements'].includes(f)) return 'Speeches & statements';
     if (['transparency', 'algorithmic_transparency_record'].includes(f)) return 'Transparency';
